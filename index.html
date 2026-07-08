@@ -1,0 +1,4115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>MetoMarket — NFT Marketplace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg:    #000000;
+      --bg2:   #0a0a0a;
+      --bg3:   #111111;
+      --card:  #0d0d0d;
+      --card2: #141414;
+      --border: rgba(255,255,255,0.07);
+      --border2: rgba(255,255,255,0.12);
+      --text:  #ffffff;
+      --text2: #888888;
+      --text3: #444444;
+      --accent: #2e86ff;
+      --accent-dim: rgba(46,134,255,0.15);
+      --gold:   #c8a84b;
+      --gold-dim: rgba(200,168,75,0.15);
+      --purple: #7b5ea7;
+      --purple-dim: rgba(123,94,167,0.15);
+      --green:  #3ddc84;
+      --ton:    #0098ea;
+      --ton-dim: rgba(0,152,234,0.15);
+      --nav-h:  60px;
+      --hdr-h:  56px;
+      --r:      12px;
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+    body {
+      font-family: 'Outfit', 'Space Grotesk', 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      max-width: 480px;
+      margin: 0 auto;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, h4, h5, h6, .market-title, .logo-text strong, .frag-title {
+      font-family: 'Outfit', 'Space Grotesk', sans-serif !important;
+      letter-spacing: -0.5px;
+    }
+
+    #bannerCanvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .content, .bottom-nav, .header, .cart-fab { position: relative; z-index: 1; }
+
+    .header {
+      position: sticky; top: 0; z-index: 50;
+      height: var(--hdr-h);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 18px;
+      background: rgba(0,0,0,0.88);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-mark {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+    .logo-text strong {
+      font-size: 15px; font-weight: 700;
+      letter-spacing: -0.3px;
+      display: block; line-height: 1;
+      background: linear-gradient(135deg, #fff, #82b1ff);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .logo-text span { font-size: 10px; color: var(--text3); letter-spacing: 1.5px; text-transform: uppercase; }
+
+    .w-btn {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--ton-dim);
+      border: 1px solid rgba(0,152,234,0.3);
+      border-radius: 20px;
+      padding: 7px 14px;
+      color: var(--ton);
+      font-size: 12px; font-weight: 600;
+      cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s;
+      letter-spacing: 0.3px;
+    }
+    .w-btn:hover { background: rgba(0,152,234,0.25); border-color: var(--ton); }
+    .w-btn svg { width: 13px; height: 13px; }
+
+    .content { padding-bottom: calc(var(--nav-h) + 20px); min-height: calc(100vh - var(--hdr-h)); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeUp 0.2s ease; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px;
+      height: var(--nav-h);
+      background: rgba(0,0,0,0.92);
+      backdrop-filter: blur(24px);
+      border-top: 1px solid var(--border);
+      display: flex; z-index: 50;
+    }
+    .nav-item {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; cursor: pointer; border: none; background: transparent;
+      color: var(--text3); font-family: 'Space Grotesk', sans-serif; transition: color 0.2s;
+      position: relative;
+    }
+    .nav-item span { font-size: 10px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 2px; }
+    .nav-item.active { color: var(--accent); }
+    .nav-item.active::after {
+      content: '';
+      position: absolute;
+      bottom: 4px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent), 0 0 12px var(--accent);
+      animation: scalePulse 2s infinite ease-in-out;
+    }
+    @keyframes scalePulse {
+      0%, 100% { transform: scale(1); opacity: 0.8; }
+      50% { transform: scale(1.4); opacity: 1; }
+    }
+    .nav-item svg { width: 20px; height: 20px; transition: transform 0.2s; }
+    .nav-item.active svg { transform: translateY(-2px); }
+
+    .cart-fab {
+      position: fixed; bottom: calc(var(--nav-h) + 14px); right: 16px;
+      width: 46px; height: 46px; border-radius: 50%;
+      background: var(--accent); border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 20px rgba(46,134,255,0.4); z-index: 40;
+      transition: all 0.2s;
+    }
+    .cart-fab:hover { transform: scale(1.08); }
+    .cart-fab svg { width: 20px; height: 20px; color: #fff; }
+    .cart-badge {
+      position: absolute; top: -3px; right: -3px;
+      background: #ff3b5c; width: 17px; height: 17px;
+      border-radius: 50%; font-size: 9px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid var(--bg);
+    }
+
+    .section-pad { padding: 20px 18px 0; }
+    .section-title {
+      font-size: 11px; font-weight: 600;
+      color: var(--text3); letter-spacing: 1.2px;
+      text-transform: uppercase; margin-bottom: 12px;
+    }
+    .divider { height: 1px; background: var(--border); margin: 0 18px; }
+
+    .pill-input {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 11px 14px 11px 38px;
+      color: var(--text);
+      font-family: inherit; font-size: 13px;
+      transition: border-color 0.2s;
+    }
+    .pill-input:focus { outline: none; border-color: var(--border2); }
+    .pill-input::placeholder { color: var(--text3); }
+    .inp-wrap { position: relative; }
+    .inp-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text3); }
+    .inp-ico svg { width: 15px; height: 15px; display: block; }
+
+    .action-btn {
+      width: 100%; padding: 14px;
+      border-radius: var(--r); border: none;
+      font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s; letter-spacing: 0.2px;
+    }
+    .action-btn.blue { background: var(--accent); color: #fff; }
+    .action-btn.blue:hover { filter: brightness(1.1); }
+    .action-btn.gold { background: var(--gold); color: #000; }
+    .action-btn.gold:hover { filter: brightness(1.1); }
+    .action-btn.purple { background: var(--purple); color: #fff; }
+    .action-btn.purple:hover { filter: brightness(1.15); }
+    .action-btn.ghost {
+      background: var(--card); color: var(--text2);
+      border: 1px solid var(--border);
+    }
+    .action-btn.ghost:hover { border-color: var(--border2); color: var(--text); }
+
+    .market-top { padding: 20px 18px 14px; }
+    .market-title {
+      font-size: 24px; font-weight: 700; letter-spacing: -0.8px; margin-bottom: 3px;
+      background: linear-gradient(135deg, #fff 0%, #a0c4ff 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .market-sub { font-size: 12px; color: var(--text3); letter-spacing: 0.3px; }
+
+    .filters-row {
+      display: flex; gap: 8px; padding: 0 18px 12px;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .filters-row::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      display: flex; flex-direction: column;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 7px 11px;
+      cursor: pointer; flex-shrink: 0;
+      transition: border-color 0.2s;
+    }
+    .filter-chip:focus-within { border-color: var(--border2); }
+    .chip-label { font-size: 9px; color: var(--text3); font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 3px; }
+    .chip-select {
+      background: transparent; border: none; color: var(--text);
+      font-family: inherit; font-size: 12px; font-weight: 500;
+      cursor: pointer; padding: 0; min-width: 52px;
+    }
+    .chip-select:focus { outline: none; }
+    .chip-select option { background: #111; }
+
+    .price-row {
+      padding: 0 18px 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .price-track {
+      flex: 1; display: flex; align-items: center; gap: 10px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 12px;
+    }
+    .price-track input[type=range] { flex: 1; accent-color: var(--accent); height: 2px; }
+    .price-info { font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; font-family: 'Inter', sans-serif; }
+    .icon-pill {
+      width: 36px; height: 36px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--text3); transition: all 0.2s; flex-shrink: 0;
+    }
+    .icon-pill:hover, .icon-pill.on { border-color: var(--border2); color: var(--text); }
+    .icon-pill svg { width: 16px; height: 16px; }
+
+    .search-wrap { padding: 0 18px 16px; }
+
+    .nft-grid {
+      padding: 0 18px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    .nft-card {
+      background: rgba(15, 15, 15, 0.6);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 16px; overflow: hidden; cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: cardIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .nft-card:hover {
+      border-color: rgba(46, 134, 255, 0.45);
+      transform: translateY(-5px) scale(1.02);
+      box-shadow: 0 12px 30px rgba(46, 134, 255, 0.15), 0 0 15px rgba(46, 134, 255, 0.08) inset;
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .nft-thumb {
+      width: 100%; aspect-ratio: 1;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 40%, rgba(46, 134, 255, 0.04) 0%, rgba(0, 0, 0, 0.7) 80%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      position: relative; overflow: hidden;
+      transition: background 0.4s ease;
+    }
+    .nft-card:hover .nft-thumb {
+      background: radial-gradient(circle at 50% 40%, rgba(46, 134, 255, 0.12) 0%, rgba(0, 0, 0, 0.5) 80%);
+    }
+    .nft-thumb::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0) 100%);
+      transform: skewX(-25deg);
+      transition: none;
+      pointer-events: none;
+    }
+    .nft-card:hover .nft-thumb::before {
+      animation: shineSweep 0.8s ease-in-out;
+    }
+    @keyframes shineSweep {
+      100% { left: 150%; }
+    }
+    .nft-thumb img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .nft-thumb img.fallback-img {
+      width: 70%; height: 70%;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 16px rgba(0,0,0,0.5));
+    }
+    .nft-card:hover .nft-thumb img {
+      transform: scale(1.08) rotate(1deg);
+    }
+    .nft-tag {
+      position: absolute; top: 8px; right: 8px;
+      background: rgba(0,0,0,0.75); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px; font-size: 10px; padding: 3px 8px;
+      color: var(--text2); font-family: 'Inter', sans-serif;
+      font-weight: 600; letter-spacing: 0.3px;
+    }
+    .nft-body { padding: 10px 12px 12px; }
+    .nft-name {
+      font-size: 13px; font-weight: 700; margin-bottom: 5px;
+      letter-spacing: -0.3px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .nft-attrs {
+      display: flex; flex-direction: column; gap: 3px;
+      margin-bottom: 10px;
+    }
+    .nft-attr {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 10px; color: var(--text2);
+    }
+    .nft-attr-type {
+      font-weight: 700; color: rgba(46,134,255,0.7);
+      text-transform: uppercase; letter-spacing: 0.3px;
+      min-width: 16px; font-size: 9px;
+    }
+    .nft-attr-val {
+      flex: 1;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .nft-attr-pct {
+      color: var(--green);
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: 9px;
+    }
+    .nft-foot { display: flex; align-items: center; justify-content: space-between; }
+    .nft-price { display: flex; flex-direction: column; gap: 1px; }
+    .nft-price-stars { font-size: 12px; font-weight: 700; color: #f5a623; font-family: 'Inter', sans-serif; }
+    .nft-price-ton { font-size: 10px; font-weight: 600; color: var(--ton); font-family: 'Inter', sans-serif; opacity: 0.8; }
+    .buy-btn {
+      background: linear-gradient(135deg, rgba(46,134,255,0.15), rgba(46,134,255,0.25));
+      border: 1px solid rgba(46,134,255,0.35);
+      border-radius: 8px; padding: 6px 12px;
+      color: var(--accent); font-size: 11px; font-weight: 700;
+      cursor: pointer; font-family: 'Space Grotesk', sans-serif;
+      transition: all 0.2s; letter-spacing: 0.3px;
+    }
+    .buy-btn:hover {
+      background: var(--accent); color: #fff;
+      box-shadow: 0 4px 14px rgba(46,134,255,0.35);
+      border-color: transparent;
+    }
+
+    .empty-market {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 60px 32px 40px; gap: 12px; text-align: center;
+    }
+    .empty-icon {
+      width: 64px; height: 64px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 8px;
+    }
+    .empty-icon svg { width: 28px; height: 28px; color: var(--text3); }
+    .empty-market h3 {
+      font-size: 17px; font-weight: 600;
+      letter-spacing: -0.3px; color: var(--text);
+    }
+    .empty-market p {
+      font-size: 13px; color: var(--text3);
+      line-height: 1.6; max-width: 240px;
+    }
+
+    .num-list { padding: 0 18px; display: flex; flex-direction: column; gap: 8px; }
+    .num-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 16px;
+      display: flex; align-items: center; gap: 14px;
+      cursor: pointer; transition: border-color 0.2s;
+    }
+    .num-card:hover { border-color: var(--border2); }
+    .num-ico {
+      width: 42px; height: 42px; border-radius: 10px;
+      background: var(--bg3); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    .num-info { flex: 1; }
+    .num-val { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; font-family: 'Inter', sans-serif; }
+    .num-type { font-size: 11px; color: var(--text3); margin-top: 2px; }
+    .num-right { text-align: right; }
+    .num-ton { font-size: 14px; font-weight: 700; color: var(--ton); font-family: 'Inter', sans-serif; }
+    .num-rub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+    .seg-tabs {
+      display: flex; margin: 18px 18px 0;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 3px;
+    }
+    .seg-btn {
+      flex: 1; padding: 9px;
+      border: none; border-radius: 8px;
+      background: transparent; color: var(--text3);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      font-family: 'Inter', sans-serif; transition: all 0.2s; letter-spacing: 0.1px;
+    }
+    .seg-btn.active { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+
+    .stars-head {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 28px 18px 20px; gap: 8px;
+    }
+    .big-star { font-size: 56px; line-height: 1; }
+    .stars-head h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+    .rate-tag {
+      font-size: 11px; color: var(--text3);
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 10px;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .packs { padding: 0 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pack {
+      background: var(--card); border: 2px solid var(--border);
+      border-radius: 14px; padding: 18px 14px;
+      text-align: center; cursor: pointer;
+      transition: all 0.2s; position: relative;
+    }
+    .pack:hover { border-color: var(--border2); }
+    .pack.sel { border-color: var(--gold); background: var(--gold-dim); }
+    .pack-amt { font-size: 22px; font-weight: 700; margin-bottom: 4px; font-family: 'Inter', sans-serif; }
+    .pack-rub { font-size: 12px; color: var(--text3); }
+    .pop-tag {
+      position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+      background: var(--gold); color: #000;
+      font-size: 8px; font-weight: 700; letter-spacing: 0.8px;
+      padding: 2px 8px; border-radius: 5px; white-space: nowrap;
+    }
+
+    .field { padding: 14px 18px 0; }
+    .field label { font-size: 11px; color: var(--text3); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; display: block; margin-bottom: 8px; }
+    .cta-wrap { padding: 16px 18px 0; }
+
+    .prem-head {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 36px 18px 24px; gap: 8px;
+      background: linear-gradient(180deg, rgba(123,94,167,0.1) 0%, transparent 100%);
+    }
+    .prem-head h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+    .prem-head p { font-size: 12px; color: var(--text3); }
+
+    .prem-opts { padding: 0 18px; display: flex; flex-direction: column; gap: 8px; }
+    .prem-opt {
+      background: var(--card); border: 2px solid var(--border);
+      border-radius: 14px; padding: 15px 16px;
+      display: flex; align-items: center; gap: 12px;
+      cursor: pointer; transition: border-color 0.2s;
+    }
+    .prem-opt:hover { border-color: var(--border2); }
+    .prem-opt.sel { border-color: var(--purple); background: var(--purple-dim); }
+    .radio {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2px solid var(--border2); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .prem-opt.sel .radio { border-color: var(--purple); background: var(--purple); }
+    .radio::after { content:''; width:7px; height:7px; border-radius:50%; background:#fff; display:none; }
+    .prem-opt.sel .radio::after { display:block; }
+    .prem-txt { flex: 1; font-size: 14px; font-weight: 600; letter-spacing: -0.2px; }
+    .disc-tag {
+      background: var(--purple-dim); border: 1px solid rgba(123,94,167,0.3);
+      color: var(--purple); font-size: 9px; font-weight: 700;
+      padding: 2px 6px; border-radius: 5px; margin-left: 6px; letter-spacing: 0.3px;
+    }
+    .prem-price { font-size: 14px; font-weight: 700; font-family: 'Inter', sans-serif; }
+
+    .prof-banner {
+      width: 100%; height: 180px;
+      background: transparent; position: relative; overflow: hidden;
+    }
+    .banner-canvas { display: block; }
+    .banner-arrows {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      width: 100%; display: flex; justify-content: space-between; padding: 0 10px;
+    }
+    .b-arrow {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      color: var(--text2); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s; backdrop-filter: blur(8px);
+    }
+    .b-arrow:hover { background: rgba(255,255,255,0.12); color: var(--text); }
+    .b-arrow svg { width: 13px; height: 13px; }
+    .b-settings {
+      position: absolute; top: 10px; right: 10px;
+      width: 30px; height: 30px; border-radius: 50%;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      color: var(--text2); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(8px); transition: all 0.2s;
+    }
+    .b-settings:hover { color: var(--text); }
+    .b-settings svg { width: 14px; height: 14px; }
+
+    .prof-info {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 0 18px 16px; margin-top: -32px;
+    }
+    .avatar {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: linear-gradient(135deg, #1a4a8a, #5a1a8a);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; font-weight: 700;
+      border: 2px solid var(--bg); position: relative;
+    }
+    .av-badge {
+      position: absolute; bottom: 0; right: 0;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--gold); display: flex; align-items: center; justify-content: center;
+      font-size: 9px; border: 2px solid var(--bg);
+    }
+    .prof-name {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 18px; font-weight: 700; margin: 10px 0 2px;
+      letter-spacing: -0.4px;
+    }
+    .check { color: var(--ton); font-size: 14px; }
+    .prof-uname { font-size: 12px; color: var(--text3); margin-bottom: 10px; }
+    .addr-chip {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 6px 12px;
+      font-size: 11px; color: var(--text3);
+      font-family: 'Inter', sans-serif;
+      cursor: pointer; transition: border-color 0.2s;
+    }
+    .addr-chip:hover { border-color: var(--border2); color: var(--text2); }
+    .addr-chip svg { width: 12px; height: 12px; }
+
+    .cb-card {
+      margin: 14px 18px 12px;
+      background: rgba(13, 13, 13, 0.45);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px; padding: 14px 16px;
+    }
+    .cb-label { font-size: 9px; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; font-weight: 600; }
+    .cb-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .cb-left { display: flex; align-items: center; gap: 8px; }
+    .cb-pct { font-size: 24px; font-weight: 700; font-family: 'Inter', sans-serif; }
+    .cb-lvl {
+      font-size: 10px; font-weight: 600; padding: 3px 8px;
+      border-radius: 6px; background: rgba(61,220,132,0.1);
+      border: 1px solid rgba(61,220,132,0.2); color: var(--green);
+    }
+    .cb-track { height: 3px; background: var(--bg3); border-radius: 2px; margin-bottom: 6px; }
+    .cb-fill { height: 100%; background: var(--green); border-radius: 2px; width: 2%; }
+    .cb-marks { display: flex; justify-content: space-between; font-size: 10px; color: var(--text3); font-family: 'Inter', sans-serif; }
+
+    .stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 0 18px 14px; }
+    .stat {
+      background: rgba(13, 13, 13, 0.45);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px; padding: 14px 10px; text-align: center;
+      transition: border-color 0.3s;
+    }
+    .stat:hover { border-color: rgba(46,134,255,0.2); }
+    .stat-v {
+      font-size: 18px; font-weight: 700; letter-spacing: -0.5px;
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #fff, #82b1ff);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .stat-l { font-size: 9px; color: var(--text3); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-top: 3px; }
+
+    .col-wrap { padding: 0 18px 20px; }
+    .col-hd { font-size: 13px; font-weight: 600; color: var(--text2); letter-spacing: -0.2px; margin-bottom: 16px; }
+    .col-empty {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 28px 0 16px; gap: 8px;
+    }
+    .col-icons { font-size: 36px; display: flex; gap: 4px; margin-bottom: 4px; }
+    .col-empty h3 { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+    .col-empty p { font-size: 12px; color: var(--text3); text-align: center; line-height: 1.5; }
+
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(6px);
+      z-index: 200; display: none;
+      align-items: flex-end; justify-content: center;
+    }
+    .overlay.on { display: flex; }
+    .sheet {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 20px 20px 0 0;
+      width: 100%; max-width: 480px;
+      padding: 20px 20px 32px;
+      animation: up 0.28s ease;
+      max-height: 95vh;
+      overflow-y: auto;
+    }
+    @keyframes up { from{transform:translateY(100%)} to{transform:translateY(0)} }
+    .drag { width: 32px; height: 3px; background: var(--border2); border-radius: 2px; margin: 0 auto 20px; }
+    .sheet h3 { font-size: 18px; font-weight: 600; margin-bottom: 6px; letter-spacing: -0.2px; }
+    .sheet p { font-size: 13px; color: var(--text3); margin-bottom: 18px; line-height: 1.5; }
+    .sheet .action-btn { margin-bottom: 8px; }
+
+    .nft-det-img {
+      width: 100%; aspect-ratio: 1; border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 40%, rgba(46,134,255,0.08) 0%, var(--bg3) 70%);
+      overflow: hidden; margin-bottom: 16px;
+      cursor: zoom-in;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .nft-det-img:hover {
+      box-shadow: 0 0 20px rgba(46,134,255,0.15);
+    }
+    .nft-det-img:active {
+      transform: scale(0.98);
+    }
+    .nft-det-img img {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+    .nft-det-img img.fallback-img {
+      width: 85%; height: 85%; object-fit: contain;
+      filter: drop-shadow(0 4px 20px rgba(0,0,0,0.5));
+    }
+    .det-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .det-row:last-of-type { border-bottom: none; }
+    .det-l { font-size: 12px; color: var(--text3); }
+    .det-v { font-size: 13px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; }
+
+    #toast {
+      position: fixed; bottom: calc(var(--nav-h) + 70px);
+      left: 50%; transform: translateX(-50%) translateY(16px);
+      background: var(--bg3); border: 1px solid var(--border2);
+      border-radius: 10px; padding: 10px 18px;
+      font-size: 13px; font-weight: 500; color: var(--text);
+      opacity: 0; transition: all 0.25s; z-index: 300;
+      pointer-events: none; white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    .col-sel-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 12px; border-radius: 8px;
+      cursor: pointer; transition: background 0.2s;
+      border-bottom: 1px solid var(--border);
+    }
+    .col-sel-item:last-child { border-bottom: none; }
+    .col-sel-item:hover { background: rgba(255,255,255,0.04); }
+    .col-sel-img {
+      width: 32px; height: 32px; object-fit: contain;
+      border-radius: 6px;
+    }
+    .col-sel-emoji {
+      font-size: 20px; width: 32px; height: 32px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .col-sel-name { font-size: 13px; font-weight: 600; color: var(--text); }
+    .chip-select-val {
+      font-size: 12px; font-weight: 500; color: var(--text); margin-top: 2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      max-width: 100px;
+    }
+
+    .dep-step { display: none; }
+    .dep-step.active { display: block; animation: fadeUp 0.25s ease; }
+
+    .wizard-progress {
+      display: flex; justify-content: center; gap: 8px; margin-bottom: 20px;
+    }
+    .wizard-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--border2); transition: all 0.2s;
+    }
+    .wizard-dot.active {
+      background: var(--accent); transform: scale(1.2);
+    }
+
+    .wizard-actions {
+      display: flex; gap: 10px; margin-top: 20px;
+    }
+    .wizard-actions .action-btn { flex: 1; margin-bottom: 0; }
+
+    .frag-section {
+      margin: 24px 0 0;
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+    }
+    .frag-header { padding: 0 18px 14px; }
+    .frag-title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .frag-title { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+    .frag-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+    .frag-total-badge {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 3px 10px; border-radius: 20px;
+      background: var(--accent-dim); color: var(--accent);
+      border: 1px solid rgba(46,134,255,0.3);
+    }
+    .frag-live-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #ff4444;
+      box-shadow: 0 0 0 0 rgba(255,68,68,0.6);
+      animation: livePulse 1.5s infinite;
+    }
+    @keyframes livePulse {
+      0%   { box-shadow: 0 0 0 0 rgba(255,68,68,0.6); }
+      70%  { box-shadow: 0 0 0 8px rgba(255,68,68,0); }
+      100% { box-shadow: 0 0 0 0 rgba(255,68,68,0); }
+    }
+    .frag-search-wrap { padding: 0 18px 14px; }
+    .frag-filter-row { display: flex; gap: 8px; margin-top: 10px; }
+    .frag-filter-btn {
+      flex: 1; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border2);
+      background: var(--card); color: var(--text2); font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .frag-filter-btn.active {
+      background: var(--accent-dim); color: var(--accent);
+      border-color: rgba(46,134,255,0.4);
+    }
+    .frag-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 10px; padding: 0 18px 24px;
+    }
+    .frag-card {
+      background: var(--card2); border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border); cursor: pointer;
+      transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+      text-decoration: none; color: inherit;
+      display: flex; flex-direction: column;
+    }
+    .frag-card:active { transform: scale(0.96); }
+    .frag-card:hover { border-color: var(--accent); box-shadow: 0 4px 20px rgba(46,134,255,0.15); }
+    .frag-card-img {
+      width: 100%; aspect-ratio: 1;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--bg3); overflow: hidden;
+    }
+    .frag-card-img img { width: 85%; height: 85%; object-fit: contain; transition: transform 0.2s; }
+    .frag-card:hover .frag-card-img img { transform: scale(1.08); }
+    .frag-card-body { padding: 7px 8px 9px; }
+    .frag-card-name { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .frag-card-count { font-size: 10px; color: var(--text2); margin-top: 2px; }
+    .frag-card-badge {
+      display: inline-block; font-size: 9px; font-weight: 700;
+      padding: 1px 5px; border-radius: 4px; margin-top: 4px;
+      background: var(--ton-dim); color: var(--ton);
+    }
+
+    .frag-skel {
+      aspect-ratio: 0.85; border-radius: 12px;
+      background: linear-gradient(90deg, var(--card2) 25%, var(--bg3) 50%, var(--card2) 75%);
+      background-size: 200% 100%;
+      animation: skelShimmer 1.5s infinite;
+    }
+    @keyframes skelShimmer {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .frag-empty {
+      text-align: center; padding: 32px 18px;
+      font-size: 14px; color: var(--text2);
+    }
+
+    #preloader {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(ellipse at center, #0a0a1a 0%, #000000 100%);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 0;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+    #preloader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .pl-logo {
+      font-size: 22px; font-weight: 900; letter-spacing: 2px;
+      background: linear-gradient(135deg, #fff 0%, #a0c4ff 50%, #2e86ff 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+      animation: plLogoIn 0.6s ease both;
+    }
+    .pl-sub {
+      font-size: 11px; color: rgba(255,255,255,0.3);
+      letter-spacing: 3px; text-transform: uppercase;
+      margin-bottom: 48px;
+      animation: plLogoIn 0.7s ease 0.1s both;
+    }
+    @keyframes plLogoIn {
+      from { opacity:0; transform: translateY(-12px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+    .pl-track-wrap {
+      width: 260px;
+      animation: plLogoIn 0.6s ease 0.2s both;
+    }
+    .pl-pct {
+      display: flex; justify-content: space-between;
+      font-size: 11px; margin-bottom: 6px;
+      color: rgba(255,255,255,0.4);
+    }
+    .pl-pct-num {
+      font-weight: 700; font-size: 13px;
+      color: var(--accent);
+      letter-spacing: -0.5px;
+    }
+    .pl-track {
+      position: relative;
+      height: 8px; border-radius: 99px;
+      background: rgba(255,255,255,0.07);
+      overflow: visible;
+    }
+    .pl-fill {
+      height: 100%; border-radius: 99px;
+      background: linear-gradient(90deg, #1a5fff, #2e86ff, #00d4ff);
+      box-shadow: 0 0 14px rgba(46,134,255,0.6), 0 0 28px rgba(46,134,255,0.3);
+      width: 0%;
+      transition: width 0.08s linear;
+      position: relative;
+    }
+    .pl-runner {
+      position: absolute;
+      top: 50%; right: -24px;
+      transform: translateY(-50%);
+      width: 46px; height: 46px;
+      border-radius: 50%;
+      background: #0d0d1a;
+      border: 2px solid #00d4ff;
+      box-shadow: 0 0 12px rgba(0, 212, 255, 0.8), 0 0 24px rgba(46, 134, 255, 0.4);
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      animation: plPepeRun 0.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+      will-change: transform, border-color;
+    }
+    .pl-runner img {
+      width: 100%; height: 100%; object-fit: cover;
+      transform: scale(1.15);
+    }
+    @keyframes plPepeRun {
+      0% {
+        transform: translateY(-50%) rotate(-10deg) scale(0.95);
+        border-color: #00d4ff;
+        box-shadow: 0 0 12px rgba(0, 212, 255, 0.8), 0 0 24px rgba(46, 134, 255, 0.4);
+      }
+      100% {
+        transform: translateY(-50%) rotate(10deg) scale(1.05);
+        border-color: #1a5fff;
+        box-shadow: 0 0 16px rgba(26, 95, 255, 0.9), 0 0 32px rgba(0, 212, 255, 0.5);
+      }
+    }
+    .pl-hint {
+      margin-top: 20px;
+      font-size: 11px; color: rgba(255,255,255,0.2);
+      letter-spacing: 0.5px;
+      animation: plLogoIn 0.8s ease 0.4s both;
+    }
+
+    .v-spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(46, 134, 255, 0.2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: vSpin 0.8s linear infinite;
+    }
+    @keyframes vSpin {
+      to { transform: rotate(360deg); }
+    }
+    .v-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--text3);
+    }
+    .v-check {
+      color: var(--green); font-size: 14px; font-weight: bold;
+    }
+    .v-error {
+      color: #ff4444; font-size: 14px; font-weight: bold;
+    }
+    .verify-step {
+      transition: all 0.3s ease;
+    }
+    .verify-step.active {
+      color: var(--text) !important;
+      opacity: 1 !important;
+    }
+    .verify-step.done {
+      color: var(--text2) !important;
+      opacity: 0.8 !important;
+    }
+    .pulse-dot.error {
+      background: #ff4444 !important;
+      box-shadow: 0 0 8px #ff4444 !important;
+    }
+
+    .ton-svg-icon {
+      filter: drop-shadow(0 0 3px rgba(0, 198, 255, 0.4));
+      animation: glowPulseTon 2.5s infinite ease-in-out;
+    }
+    .stars-svg-icon {
+      filter: drop-shadow(0 0 3px rgba(255, 179, 0, 0.4));
+      animation: glowPulseStar 2.5s infinite ease-in-out;
+    }
+    @keyframes glowPulseTon {
+      0%, 100% { filter: drop-shadow(0 0 1.5px rgba(0, 198, 255, 0.3)); }
+      50% { filter: drop-shadow(0 0 6px rgba(0, 198, 255, 0.7)); }
+    }
+    @keyframes glowPulseStar {
+      0%, 100% { filter: drop-shadow(0 0 1.5px rgba(255, 179, 0, 0.3)); }
+      50% { filter: drop-shadow(0 0 6px rgba(255, 179, 0, 0.7)); }
+    }
+  </style>
+
+<style>
+.gift-preview{position:relative;overflow:hidden;}
+.gift-preview .gift-backdrop-layer{position:absolute;inset:0;background:radial-gradient(circle at 50% 20%,rgba(255,255,255,.25),transparent 45%);}
+.gift-preview .gift-pattern-layer{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1px);background-size:18px 18px;opacity:.45;}
+.gift-preview .gift-symbol-layer{position:absolute;right:12px;top:10px;font-size:28px;color:rgba(255,255,255,.8);z-index:2;}
+.gift-preview .gift-main-image{position:relative;z-index:3;}
+</style>
+</head>
+<body>
+
+<svg style="display:none">
+  <defs>
+    <linearGradient id="tonGrad" x1="12" y1="3" x2="12" y2="21" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00c6ff"/>
+      <stop offset="1" stop-color="#0072ff"/>
+    </linearGradient>
+    <linearGradient id="starGrad" x1="12" y1="2" x2="12" y2="21" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffe082"/>
+      <stop offset="1" stop-color="#ffb300"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<div id="preloader">
+  <div class="pl-logo">METO MARKET</div>
+  <div class="pl-sub">TON · GIFTS</div>
+  <div class="pl-track-wrap">
+    <div class="pl-pct">
+      <span>Loading...</span>
+      <span class="pl-pct-num" id="plPct">0%</span>
+    </div>
+    <div class="pl-track">
+      <div class="pl-fill" id="plFill">
+        <div class="pl-runner" id="plRunner">
+          <img src="/gifts_media/plushpepe.webp" alt="Plush Pepe" onerror="this.src='/gifts_media/plushpepe.webp'" />
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pl-hint">Plush Pepe is on the way...</div>
+</div>
+
+<canvas id="bannerCanvas" class="banner-canvas"></canvas>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-mark" style="overflow:hidden; padding:0; border:none; background:transparent;">
+      <img id="userAvatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><rect width='32' height='32' fill='%23333'/><text x='50%25' y='50%25' fill='%23fff' font-size='16' text-anchor='middle' dy='.3em'>👤</text></svg>" style="width:100%; height:100%; object-fit:cover; border-radius:8px;" />
+    </div>
+    <div class="logo-text">
+      <strong>METO MARKET</strong>
+      <span>TON · GIFTS</span>
+    </div>
+  </div>
+  <div style="display:flex; align-items:center; gap:10px;">
+    <button class="w-btn" id="headerLangBtn" onclick="openSheet('langSheet')" style="border-radius: 20px; padding: 7px 12px; display: flex; align-items: center; gap: 6px; background: var(--ton-dim); border: 1px solid rgba(0,152,234,0.3); color: var(--ton);" title="Select Language">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
+      <span id="headerLangText" style="font-size:12px; font-weight:700; text-transform:uppercase;">RU</span>
+    </button>
+    <button class="w-btn" id="headerWalletBtn" onclick="handleHeaderWalletClick()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 14a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" fill="currentColor"/><path d="M22 10V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v3"/></svg>
+      Кошелёк
+    </button>
+  </div>
+</header>
+
+<main class="content">
+
+  <div id="tab-market" class="tab-panel active">
+    <div class="market-top" style="display:flex; align-items:center; gap:14px;">
+      <img src="/gifts_media/plushpepe.webp" style="width:42px; height:42px; object-fit:contain; filter: drop-shadow(0 2px 8px rgba(46,134,255,0.3)); animation: floatSoft 3s ease-in-out infinite;" onerror="this.src='/gifts_media/plushpepe.webp'" />
+      <div>
+        <div class="market-title">MetoMarket</div>
+        <div class="market-sub">Telegram NFT · Подарки и коллекции</div>
+      </div>
+    </div>
+    <style>
+      @keyframes floatSoft {
+        0%,100% { transform: translateY(0); }
+        50% { transform: translateY(-5px); }
+      }
+    </style>
+
+    <div class="filters-row">
+      <div class="filter-chip" onclick="openColSel()">
+        <span class="chip-label">Collection</span>
+        <div class="chip-select-val" id="colVal">All</div>
+      </div>
+      <div class="filter-chip">
+        <span class="chip-label">Model</span>
+        <select class="chip-select" id="filterModel" onchange="applyFilters()">
+          <option>All</option>
+        </select>
+      </div>
+      <div class="filter-chip">
+        <span class="chip-label">Backdrop</span>
+        <select class="chip-select" id="filterBackdrop" onchange="applyFilters()">
+          <option>All</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="price-row">
+      <div class="price-track">
+        <input type="range" id="priceRange" min="0" max="50000" step="500" value="0" oninput="onPrice(this.value)" />
+        <span class="price-info" id="priceInfo">Любая</span>
+      </div>
+      <div class="icon-pill on" id="gridBtn" onclick="toggleGrid()" title="Сетка">
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      </div>
+      <div class="icon-pill" onclick="this.classList.toggle('on')" title="Фильтр">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <div class="inp-wrap">
+        <div class="inp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div>
+        <input class="pill-input" id="srch" type="text" placeholder="Поиск по ID или названию…" oninput="applyFilters()" />
+      </div>
+    </div>
+
+    <div class="nft-grid" id="nftGrid"></div>
+    <div style="padding:16px 18px 4px;text-align:center" id="loadMoreWrap">
+      <button class="action-btn ghost" style="width:auto;padding:10px 32px;font-size:13px" onclick="loadMore()">Загрузить ещё</button>
+    </div>
+
+    <div class="frag-section">
+      <div class="frag-header">
+        <div class="frag-title-row">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <img src="/gifts_media/signalfire.webp" style="width:28px; height:28px; object-fit:contain; animation: floatSoft 2.5s ease-in-out infinite 0.3s;" onerror="this.src='/gifts_media/signalfire.webp'" />
+            <div>
+              <div class="frag-title">Fragment Live</div>
+              <div class="frag-sub">Реальные коллекции с fragment.com</div>
+            </div>
+          </div>
+          <div class="frag-live-dot"></div>
+        </div>
+        <div class="frag-total-badge" id="fragTotalBadge">Загружаю...</div>
+      </div>
+
+      <div class="frag-search-wrap">
+        <div class="inp-wrap">
+          <div class="inp-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          </div>
+          <input class="pill-input" id="fragSearchInput" type="text" placeholder="Поиск коллекции на Fragment…" />
+        </div>
+        <div class="frag-filter-row">
+          <button class="frag-filter-btn active" id="fragBtnSale" onclick="setFragFilter('sale')">На продаже</button>
+          <button class="frag-filter-btn" id="fragBtnAll" onclick="setFragFilter('')">Все</button>
+        </div>
+      </div>
+
+      <div id="fragGrid" class="frag-grid">
+
+        <div class="frag-skel"></div><div class="frag-skel"></div><div class="frag-skel"></div>
+        <div class="frag-skel"></div><div class="frag-skel"></div><div class="frag-skel"></div>
+      </div>
+      <div id="fragEmpty" class="frag-empty" style="display:none">
+        <img src="/gifts_media/lovepot.webp" style="width:48px;height:48px;object-fit:contain;margin-bottom:8px;opacity:0.6" onerror="this.src='/gifts_media/lovepot.webp'" />
+        <div>Коллекций не найдено</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px">Попробуйте другой запрос</div>
+      </div>
+      <div id="fragError" class="frag-empty" style="display:none;color:#ff6b6b">
+        <img src="/gifts_media/trappedheart.webp" style="width:48px;height:48px;object-fit:contain;margin-bottom:8px;opacity:0.5" onerror="this.src='/gifts_media/trappedheart.webp'" />
+        <div>Не удалось загрузить данные</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px">Запустите бота командой <code style="color:var(--accent)">node bot.js</code></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-numbers" class="tab-panel">
+    <div class="market-top">
+      <div class="market-title">Номера</div>
+      <div class="market-sub">Anonymous Telegram Numbers · +888</div>
+    </div>
+    <div class="search-wrap">
+      <div class="inp-wrap">
+        <div class="inp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div>
+        <input class="pill-input" id="numSrch" type="text" placeholder="Поиск номера…" oninput="applyNumbersFilter()" />
+      </div>
+    </div>
+    <div class="num-list" id="numbersGrid"></div>
+  </div>
+
+  <div id="tab-inventory" class="tab-panel">
+    <div class="market-top">
+      <div class="market-title">Инвентарь</div>
+      <div class="market-sub">Ваши Telegram NFT подарки и выставленные лоты</div>
+    </div>
+
+    <div class="col-wrap" style="margin-top: 10px;">
+      <div class="col-empty" id="inventoryEmptyState">
+        <style>
+          @keyframes floatAnim {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(3deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+          }
+        </style>
+        <img src="/gifts_media/plushpepe.webp" alt="Plush Pepe" style="width:80px; height:80px; object-fit:contain; margin:0 auto 12px; animation: floatSoft 3s ease-in-out infinite; filter: drop-shadow(0 4px 16px rgba(46,134,255,0.3));" onerror="this.src='/gifts_media/plushpepe.webp'" />
+        <h3>В инвентаре пусто</h3>
+        <p>У вас пока нет добавленных подарков.</p>
+        <button class="action-btn blue" style="margin-top:12px;width:auto;padding:10px 28px;font-size:13px" onclick="openSheet('depositSheet')">Пополнить инвентарь</button>
+      </div>
+
+      <div class="nft-grid" id="userInventoryGrid" style="display: none; padding: 0;"></div>
+    </div>
+  </div>
+
+  <div id="tab-profile" class="tab-panel" style="position: relative;">
+    <div style="position: relative; z-index: 1;">
+      <div class="prof-banner">
+        <div class="banner-arrows">
+        <button class="b-arrow" onclick="prevBanner()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button class="b-arrow" onclick="nextBanner()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+      <button class="b-settings" onclick="openSheet('langSheet')" title="Language Selection">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+
+    <div class="prof-info">
+      <div class="avatar" id="profileAvatarContainer">
+        <span id="profileAvatarInitials">L</span>
+        <div class="av-badge"><svg viewBox="0 0 24 24" fill="currentColor" style="width:10px; height:10px; color:#000;"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg></div>
+      </div>
+      <div class="prof-name" id="profileName">Lostban <span class="check">✓</span></div>
+      <div class="prof-uname" id="profileUname">@metobank</div>
+      <div class="addr-chip" onclick="toast('Адрес скопирован')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        EQD4...8f2a
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      </div>
+    </div>
+
+    <div class="cb-card">
+      <div class="cb-label">Cashback Bonus</div>
+      <div class="cb-row">
+        <div class="cb-left">
+          <span class="cb-pct">0%</span>
+          <span class="cb-lvl">Level 0</span>
+        </div>
+      </div>
+      <div class="cb-track"><div class="cb-fill"></div></div>
+      <div class="cb-marks"><span>0%</span><span>5%</span><span>10%</span></div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat">
+        <div class="stat-v" id="balanceTon">0.00</div>
+        <div class="stat-l" style="display:flex; align-items:center; gap:4px; justify-content:center;">
+          <svg viewBox="0 0 24 24" fill="none" class="ton-svg-icon" style="width:12px; height:12px;"><path d="M12 3L3 10L12 21L21 10L12 3Z" fill="url(#tonGrad2)" stroke="#0098ea" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 3V21M3 10H21M12 3L8 10L12 21L16 10L12 3Z" stroke="#0098ea" stroke-width="1" stroke-linejoin="round" opacity="0.7"/><defs><linearGradient id="tonGrad2" x1="12" y1="3" x2="12" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#00c6ff"/><stop offset="1" stop-color="#0072ff"/></linearGradient></defs></svg>
+          TON
+        </div>
+      </div>
+      <div class="stat">
+        <div class="stat-v" id="balanceStars">0</div>
+        <div class="stat-l" style="display:flex; align-items:center; gap:4px; justify-content:center;">
+          <svg viewBox="0 0 24 24" fill="none" class="stars-svg-icon" style="width:12px; height:12px;"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" fill="url(#starGrad2)" stroke="#ffb300" stroke-width="1.5" stroke-linejoin="round"/><defs><linearGradient id="starGrad2" x1="12" y1="2" x2="12" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#ffe082"/><stop offset="1" stop-color="#ffb300"/></linearGradient></defs></svg>
+          Stars
+        </div>
+      </div>
+      <div class="stat">
+        <div class="stat-v">1</div>
+        <div class="stat-l">Дней с нами</div>
+      </div>
+    </div>
+
+    <div style="padding: 0 18px 16px; display: flex; justify-content: center;">
+      <button class="action-btn" style="width:100%; display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, #1a1a2e, #16213e); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 12px; transition: all 0.2s;" onmouseover="this.style.borderColor='var(--accent)';" onmouseout="this.style.borderColor='rgba(255,255,255,0.1)';" onclick="openWithdrawSheet()">
+        <img src="/gifts_media/plushpepe.webp" style="width: 24px; height: 24px; border-radius: 6px; object-fit: contain;" onerror="this.src='/gifts_media/plushpepe.webp'" />
+        <span style="font-weight: 700; font-size: 15px; letter-spacing: 0.3px;">Вывод средств</span>
+      </button>
+    </div>
+
+    <div style="padding: 0 18px 16px; display: flex; justify-content: center;">
+      <div id="ton-connect"></div>
+    </div>
+
+    <div style="padding: 10px 18px 10px; text-align: center;">
+      <button class="action-btn ghost" style="width:100%; display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="switchTab('inventory')">
+        🎒 Открыть инвентарь
+      </button>
+    </div>
+
+    <div style="padding: 0 18px 24px; text-align: center;">
+      <button id="profileBankBtn" class="action-btn ghost" style="width:100%; display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="window.Telegram && Telegram.WebApp ? Telegram.WebApp.openTelegramLink('https://t.me/MetoBank') : window.open('https://t.me/MetoBank','_blank')">
+        💬 Банк
+      </button>
+    </div>
+    </div>
+  </div>
+
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-item active" id="nav-market" onclick="switchTab('market')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    <span>Маркет</span>
+  </button>
+  <button class="nav-item" id="nav-numbers" onclick="switchTab('numbers')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.62 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 8.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+    <span>Номера</span>
+  </button>
+  <button class="nav-item" id="nav-inventory" onclick="switchTab('inventory')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12v10H4V12M22 7H2v5h20V7zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+    <span>Инвентарь</span>
+  </button>
+  <button class="nav-item" id="nav-profile" onclick="switchTab('profile')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+    <span>Профиль</span>
+  </button>
+</nav>
+
+<button class="cart-fab" onclick="openSheet('cartSheet')">
+  <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+  <div class="cart-badge" id="cartBadge">0</div>
+</button>
+
+<div class="overlay" id="walletSheet" onclick="closeSheet('walletSheet')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="drag"></div>
+    <h3>Подключить кошелёк</h3>
+    <p>Мы перешли на официальный TonConnect. Пожалуйста, используйте кнопку выше.</p>
+    <button class="action-btn ghost" onclick="closeSheet('walletSheet')">Закрыть</button>
+  </div>
+</div>
+
+<div class="overlay" id="langSheet" onclick="closeSheet('langSheet')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="drag"></div>
+    <h3 style="text-align:center; margin-bottom:16px;" id="langSheetTitle">Выберите язык / Select Language</h3>
+
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button class="action-btn" onclick="changeLang('ru')" style="background:var(--bg3); border:1px solid var(--border); color:#fff; text-align:left; justify-content:flex-start; padding:12px 18px; font-size:14px; font-weight:600; border-radius:12px;">
+        🇷🇺 Русский
+      </button>
+      <button class="action-btn" onclick="changeLang('en')" style="background:var(--bg3); border:1px solid var(--border); color:#fff; text-align:left; justify-content:flex-start; padding:12px 18px; font-size:14px; font-weight:600; border-radius:12px;">
+        🇬🇧 English
+      </button>
+      <button class="action-btn" onclick="changeLang('ar')" style="background:var(--bg3); border:1px solid var(--border); color:#fff; text-align:left; justify-content:flex-start; padding:12px 18px; font-size:14px; font-weight:600; border-radius:12px;">
+        🇸🇦 العربية (Arabic)
+      </button>
+      <button class="action-btn" onclick="changeLang('zh')" style="background:var(--bg3); border:1px solid var(--border); color:#fff; text-align:left; justify-content:flex-start; padding:12px 18px; font-size:14px; font-weight:600; border-radius:12px;">
+        🇨🇳 中文 (Chinese)
+      </button>
+    </div>
+
+    <button class="action-btn ghost" id="langSheetCloseBtn" onclick="closeSheet('langSheet')" style="margin-top:16px;">Закрыть / Close</button>
+  </div>
+</div>
+
+<div class="overlay" id="depositSheet" onclick="closeSheet('depositSheet')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="drag"></div>
+    <h3 style="text-align:center; margin-bottom:12px;">Пополнение инвентаря</h3>
+
+    <div class="wizard-progress" id="depositProgress">
+      <div class="wizard-dot active"></div>
+      <div class="wizard-dot"></div>
+      <div class="wizard-dot"></div>
+      <div class="wizard-dot"></div>
+    </div>
+
+    <div class="dep-step active" id="depStep1">
+      <div style="font-size:15px; line-height:1.6; margin-bottom:12px; text-align:center; color:var(--text2);">
+        <strong id="depStep1Title" style="color:var(--ton); font-size:18px; display:block; margin-bottom:8px;">Шаг 1. Откройте подарки</strong>
+        <span id="depStep1Desc">Откройте ваши подарки в приложении Telegram (раздел «Подарки» в настройках).</span>
+      </div>
+      <div class="wizard-actions">
+        <button class="action-btn blue" onclick="changeDepositStep(1)">Далее</button>
+      </div>
+    </div>
+
+    <div class="dep-step" id="depStep2">
+      <div style="font-size:14px; line-height:1.5; margin-bottom:12px; color:var(--text2);">
+        <strong id="depStep2Title" style="color:var(--ton); font-size:17px; display:block; margin-bottom:8px; text-align:center;">Шаг 2. Передача боту</strong>
+        <span id="depStep2Desc">Передайте выбранный подарок на юзернейм <strong style="color:var(--text); font-weight:700;">@metobank</strong>.<br/><br/>После передачи нажмите «Далее» для указания цены.</span>
+      </div>
+      <div class="wizard-actions">
+        <button class="action-btn ghost" onclick="changeDepositStep(-1)">Назад</button>
+        <button class="action-btn blue" onclick="changeDepositStep(1)">Далее</button>
+      </div>
+    </div>
+
+    <div class="dep-step" id="depStep3">
+      <div style="font-size:14px; line-height:1.5; margin-bottom:12px; color:var(--text2);">
+        <strong id="depStep3Title" style="color:var(--ton); font-size:17px; display:block; margin-bottom:12px; text-align:center;">Шаг 3. Цена и валюта</strong>
+        <span id="depStep3Desc">Укажите желаемую цену продажи:</span>
+        <div class="inp-wrap" style="margin-top:8px; margin-bottom:16px;">
+          <input type="number" id="depositPriceInput" class="pill-input" placeholder="Например: 5" style="padding-left:14px; padding-right:40px;" />
+          <div id="depositPriceCurrency" style="position:absolute; right:14px; top:50%; transform:translateY(-50%); display:flex; align-items:center; justify-content:center; width:16px; height:16px;"></div>
+        </div>
+        <span id="depStep3MethodLabel">Способ получения средств при продаже:</span>
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:8px; background:var(--card); padding:12px; border-radius:10px; border:1px solid var(--border);">
+          <label style="display:flex; align-items:center; gap:10px; font-size:14px; cursor:pointer;">
+            <input type="radio" name="sellMethod" value="ton" checked>
+            <span style="display:flex; align-items:center; gap:6px;">В криптовалюте TON</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:10px; font-size:14px; cursor:pointer;">
+            <input type="radio" name="sellMethod" value="stars">
+            <span style="display:flex; align-items:center; gap:6px;">В Telegram Stars</span>
+          </label>
+        </div>
+      </div>
+      <div class="wizard-actions">
+        <button class="action-btn ghost" onclick="changeDepositStep(-1)">Назад</button>
+        <button class="action-btn blue" onclick="changeDepositStep(1)">Далее</button>
+      </div>
+    </div>
+
+    <div class="dep-step" id="depStep4">
+      <div id="depStep4Info" style="font-size:14px; line-height:1.5; margin-bottom:12px; color:var(--text2);">
+        <strong id="depStep4Title" style="color:var(--ton); font-size:17px; display:block; margin-bottom:12px; text-align:center;">Шаг 4. Подтверждение</strong>
+        <span id="depStep4Desc">Пожалуйста, убедитесь, что:</span>
+        <ul style="margin-left:20px; margin-top:8px; display:flex; flex-direction:column; gap:8px; text-align:left;">
+          <li id="depStep4Bullet1">Вы отправили подарок боту <strong style="color:var(--text)">@metobank</strong>.</li>
+          <li id="depStep4Bullet2">Установлена цена: <strong id="confirmPriceText" style="color:var(--gold)">...</strong></li>
+        </ul>
+      </div>
+
+      <div id="verifyStatusBox" style="display: none; background: var(--bg3); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; text-align: left;">
+        <div style="font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+          <span class="pulse-dot" id="verifyHeaderDot" style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); transition: all 0.3s;"></span>
+          <span id="verifyTitle">Проверка получения подарка</span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 4px;">
+
+          <div class="verify-step" id="vStep1" style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text2);">
+            <div class="v-icon" style="display: flex; align-items: center; justify-content: center; width: 16px; height: 16px;">
+              <div class="v-spinner"></div>
+            </div>
+            <span class="v-text">Инициализация соединения с сервером Telegram...</span>
+          </div>
+
+          <div class="verify-step" id="vStep2" style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text3); opacity: 0.5;">
+            <div class="v-icon" style="display: flex; align-items: center; justify-content: center; width: 16px; height: 16px;">
+              <div class="v-dot"></div>
+            </div>
+            <span class="v-text">Проверка входящих подарков @metobank...</span>
+          </div>
+
+          <div class="verify-step" id="vStep3" style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text3); opacity: 0.5;">
+            <div class="v-icon" style="display: flex; align-items: center; justify-content: center; width: 16px; height: 16px;">
+              <div class="v-dot"></div>
+            </div>
+            <span class="v-text">Поиск отправленного подарка в истории аккаунта...</span>
+          </div>
+        </div>
+
+        <div id="verifyErrorCard" style="display: none; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);">
+          <div style="background: rgba(255, 68, 68, 0.05); border: 1px solid rgba(255, 68, 68, 0.15); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+            <div style="color: #ff4444; font-weight: 700; font-size: 13px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+              <span>⚠️</span> Подарок не обнаружен
+            </div>
+            <div style="font-size: 11px; color: var(--text2); line-height: 1.45;">
+              Подарок на аккаунте <strong style="color:var(--text)">@metobank</strong> не обнаружен. Обычно отправка подарка через Telegram занимает от нескольких секунд до минуты. Пожалуйста, убедитесь, что вы отправили подарок именно на юзернейм <strong style="color:var(--text)">@metobank</strong>.
+            </div>
+          </div>
+          <button class="action-btn blue" onclick="startVerificationFlow()" style="width: 100%; font-size: 12px; padding: 10px 12px; height: auto;">Повторить проверку</button>
+        </div>
+      </div>
+
+      <div class="wizard-actions" id="wizardActionsStep4">
+        <button class="action-btn ghost" onclick="changeDepositStep(-1)">Назад</button>
+        <button class="action-btn blue" id="depositSubmitBtn" onclick="startVerificationFlow()">Я передал подарок</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="withdrawSheet" onclick="closeSheet('withdrawSheet')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="drag"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h3 style="margin:0;" id="wdTitle">Вывод средств</h3>
+      <div style="text-align:right;">
+        <div style="font-size:11px; color:var(--text3); text-transform:uppercase; font-weight:700;" id="wdBalLabel">Баланс</div>
+        <div style="font-size:13px; font-weight:700; color:var(--ton);"><span id="wdBalTon">0.00</span> TON</div>
+        <div style="font-size:13px; font-weight:700; color:#f5a623;"><span id="wdBalStars">0</span> ⭐</div>
+      </div>
+    </div>
+
+    <div id="wdStep1" class="dep-step active">
+      <p style="margin-bottom:12px;" id="wdCurrencyLabel">Выберите валюту для вывода:</p>
+      <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px; background:var(--card); padding:12px; border-radius:10px; border:1px solid var(--border);">
+        <label style="display:flex; align-items:center; gap:8px; font-size:14px; cursor:pointer;">
+          <input type="radio" name="wdCurrency" value="ton" checked onchange="updateWdUI()">
+          <span>TON 🔷</span>
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; font-size:14px; cursor:pointer;">
+          <input type="radio" name="wdCurrency" value="stars" onchange="updateWdUI()">
+          <span>Telegram Stars ⭐</span>
+        </label>
+      </div>
+
+      <div id="wdStarsTargetBox" style="display:none; margin-bottom:16px;">
+        <p style="margin-bottom:8px; font-size:13px;" id="wdStarsTargetLabel">Куда вывести звезды?</p>
+        <div style="display:flex; gap:8px;">
+          <button class="action-btn ghost" id="wdBtnSelf" style="flex:1; margin:0; font-size:12px; padding:8px; border-color:var(--accent);" onclick="setWdTarget('self')">
+             Себе
+          </button>
+          <button class="action-btn ghost" id="wdBtnOther" style="flex:1; margin:0; font-size:12px; padding:8px;" onclick="setWdTarget('other')">
+             Другому
+          </button>
+        </div>
+        <div id="wdOtherInputBox" style="margin-top:10px; display:none;">
+          <div class="inp-wrap">
+            <input type="text" id="wdOtherUsername" class="pill-input" placeholder="@username получателя" style="padding-left:14px;" />
+          </div>
+        </div>
+      </div>
+
+      <p style="margin-bottom:8px; font-size:13px;" id="wdAmountLabel">Сумма вывода:</p>
+      <div class="inp-wrap" style="margin-bottom:20px;">
+        <input type="number" id="wdAmountInput" class="pill-input" placeholder="Введите сумму" style="padding-left:14px; padding-right:70px;" />
+        <button onclick="setWdMax()" style="position:absolute; right:8px; top:50%; transform:translateY(-50%); background:var(--accent); border:none; color:#fff; border-radius:6px; padding:4px 10px; font-size:11px; font-weight:700; cursor:pointer;">MAX</button>
+      </div>
+
+      <div class="wizard-actions">
+        <button class="action-btn ghost" id="wdCancelBtn" onclick="closeSheet('withdrawSheet')">Отмена</button>
+        <button class="action-btn blue" id="wdSubmitBtn" onclick="submitWithdraw()">Вывести</button>
+      </div>
+    </div>
+
+    <div id="wdStep2" class="dep-step">
+      <div style="text-align:center; padding: 20px 0;">
+        <div style="font-size:40px; margin-bottom:12px;">✅</div>
+        <h3 style="font-size:18px; margin-bottom:8px;">Заявка подана</h3>
+        <p style="font-size:14px; color:var(--text2); line-height:1.5;">Ваша заявка на вывод подана.<br/>Ожидайте от 24 до 48 часов.</p>
+        <button class="action-btn blue" style="margin-top:16px;" onclick="closeSheet('withdrawSheet')">Готово</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="nftSheet" onclick="closeSheet('nftSheet')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="drag"></div>
+    <div class="nft-det-img" id="detImg" onclick="openLightbox()"></div>
+    <h3 id="detName">Plush Bear</h3>
+    <div style="margin-bottom:16px">
+      <div class="det-row"><span class="det-l">ID</span><span class="det-v" id="detId">#3421</span></div>
+      <div class="det-row"><span class="det-l">Модель</span><span class="det-v" id="detModel">—</span></div>
+      <div class="det-row"><span class="det-l">Фон</span><span class="det-v" id="detBackdrop">—</span></div>
+      <div class="det-row"><span class="det-l">Символ</span><span class="det-v" id="detSymbol">—</span></div>
+      <div class="det-row"><span class="det-l">Цена</span><span class="det-v" style="color:var(--ton)" id="detPrice">2.5 TON</span></div>
+      <div class="det-row"><span class="det-l">Комиссия сети</span><span class="det-v">~0.05 TON</span></div>
+      <div class="det-row"><span class="det-l">Комиссия маркета</span><span class="det-v">2.5%</span></div>
+    </div>
+    <button class="action-btn blue" onclick="addCart();closeSheet('nftSheet')">Добавить в корзину</button>
+    <button class="action-btn ghost" onclick="closeSheet('nftSheet')">Закрыть</button>
+  </div>
+</div>
+
+<div class="overlay" id="numSheet" onclick="closeSheet('numSheet')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="drag"></div>
+    <h3 id="numVal">+888 555 777</h3>
+    <p>Анонимный номер Telegram NFT</p>
+    <div class="det-row" style="margin-bottom:16px"><span class="det-l">Цена</span><span class="det-v" style="color:var(--ton)" id="numPrice">6.0 TON</span></div>
+    <button class="action-btn blue" onclick="addCart();closeSheet('numSheet')">Купить номер</button>
+    <button class="action-btn ghost" onclick="closeSheet('numSheet')">Закрыть</button>
+  </div>
+</div>
+
+<div class="overlay" id="paySheet" onclick="closeSheet('paySheet')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="drag"></div>
+    <h3>Способ оплаты</h3>
+    <p>Выберите удобный способ для завершения покупки</p>
+    <div id="payTotalInfo" style="background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:14px; font-size:13px; color:var(--text2); line-height:1.6;"></div>
+    <button id="payStarsBtn" class="action-btn gold" onclick="pay('Stars')" style="display:flex;align-items:center;justify-content:center;gap:8px;">⭐ Telegram Stars</button>
+    <button id="payTonBtn" class="action-btn blue" onclick="pay('TON')" style="display:flex;align-items:center;justify-content:center;gap:8px;">🔷 TON криптовалюта</button>
+    <button class="action-btn ghost" onclick="closeSheet('paySheet')">Отмена</button>
+  </div>
+</div>
+
+<div class="overlay" id="cartSheet" onclick="closeSheet('cartSheet')">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="drag"></div>
+    <h3>Корзина</h3>
+    <div id="cartBody" style="color:var(--text3);font-size:13px;margin-bottom:16px;min-height:40px">Корзина пуста</div>
+    <button class="action-btn blue" id="checkoutBtn" style="display:none" onclick="openPaySheet()">Оформить заказ</button>
+    <button class="action-btn ghost" onclick="closeSheet('cartSheet')">Закрыть</button>
+  </div>
+</div>
+
+<div class="overlay" id="colSelSheet" onclick="closeSheet('colSelSheet')">
+  <div class="sheet" onclick="event.stopPropagation()" style="max-height:85vh; display:flex; flex-direction:column; padding:20px 20px 24px;">
+    <div class="drag"></div>
+    <h3 style="margin-bottom:12px">Выберите коллекцию</h3>
+    <div class="inp-wrap" style="margin-bottom:12px">
+      <div class="inp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div>
+      <input class="pill-input" id="colSrch" type="text" placeholder="Поиск коллекции…" oninput="filterColList()" />
+    </div>
+    <div style="flex:1; overflow-y:auto; margin-bottom:16px;" id="colList">
+
+    </div>
+    <button class="action-btn ghost" onclick="closeSheet('colSelSheet')">Закрыть</button>
+  </div>
+</div>
+
+<div id="lightboxOverlay" style="position:fixed; inset:0; background:rgba(0,0,0,0.95); z-index:1000; display:none; align-items:center; justify-content:center; opacity:0; transition:opacity 0.25s ease;" onclick="closeLightbox()">
+  <img id="lightboxImg" src="" style="max-width:95%; max-height:85%; object-fit:contain; border-radius:16px; box-shadow:0 0 40px rgba(0,0,0,0.9); transform:scale(0.9); transition:transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);" />
+</div>
+
+<div id="toast"></div>
+
+<script>
+
+const TON_ICON = `<svg viewBox="0 0 24 24" fill="none" class="ton-svg-icon" style="width:14px; height:14px; display:inline-block; vertical-align:middle; margin-right:3px; filter: drop-shadow(0 0 3px rgba(0, 152, 234, 0.4));"><path d="M12 3L3 10L12 21L21 10L12 3Z" fill="url(#tonGrad)" stroke="#0098ea" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 3V21M3 10H21M12 3L8 10L12 21L16 10L12 3Z" stroke="#0098ea" stroke-width="1" stroke-linejoin="round" opacity="0.7"/><defs><linearGradient id="tonGrad" x1="12" y1="3" x2="12" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#00c6ff"/><stop offset="1" stop-color="#0072ff"/></linearGradient></defs></svg>`;
+
+const STAR_ICON = `<svg viewBox="0 0 24 24" fill="none" class="stars-svg-icon" style="width:14px; height:14px; display:inline-block; vertical-align:middle; margin-right:3px; filter: drop-shadow(0 0 3px rgba(255, 179, 0, 0.4));"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" fill="url(#starGrad)" stroke="#ffb300" stroke-width="1.5" stroke-linejoin="round"/><defs><linearGradient id="starGrad" x1="12" y1="2" x2="12" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#ffe082"/><stop offset="1" stop-color="#ffb300"/></linearGradient></defs></svg>`;
+
+// Telegram API credentials
+const API_ID = '38017804';
+const API_HASH = '4b0b41754ad37a7186874b5603fa865d';
+const bannerPalettes = [
+  ['#000000','#050510','#0a0a20'],
+  ['#000000','#100508','#200a10'],
+  ['#000000','#050810','#0a1020'],
+  ['#000000','#080505','#151005'],
+];
+let bannerIdx = 0, bannerStars = [], bannerCtx;
+
+function initBanner() {
+  const bc = document.getElementById('bannerCanvas');
+  if (!bc) return;
+
+  function resizeBanner() {
+    bc.width = window.innerWidth * 2;
+    bc.height = window.innerHeight * 2;
+    bc.style.width = '100vw';
+    bc.style.height = '100vh';
+    bannerStars = Array.from({length: 120}, () => ({
+      x: Math.random() * bc.width,
+      y: Math.random() * bc.height,
+      r: Math.random() * 1.5 + 0.3,
+      a: Math.random() * Math.PI * 2,
+      sp: Math.random() * 0.008 + 0.002
+    }));
+  }
+
+  resizeBanner();
+  window.addEventListener('resize', resizeBanner);
+  bannerCtx = bc.getContext('2d');
+  drawBanner();
+}
+
+function drawBanner() {
+  const bc = document.getElementById('bannerCanvas');
+  if (!bc || !bannerCtx) return;
+  const pal = bannerPalettes[bannerIdx];
+  const grad = bannerCtx.createLinearGradient(0, 0, bc.width, bc.height);
+  grad.addColorStop(0, pal[0]);
+  grad.addColorStop(0.5, pal[1]);
+  grad.addColorStop(1, pal[2]);
+  bannerCtx.fillStyle = grad;
+  bannerCtx.fillRect(0, 0, bc.width, bc.height);
+  bannerStars.forEach(s => {
+    s.a += s.sp;
+    const alpha = (Math.sin(s.a) + 1) / 2 * 0.8 + 0.1;
+    bannerCtx.beginPath();
+    bannerCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    bannerCtx.fillStyle = `rgba(255,255,255,${alpha})`;
+    bannerCtx.fill();
+  });
+  requestAnimationFrame(drawBanner);
+}
+
+function nextBanner() { bannerIdx = (bannerIdx + 1) % bannerPalettes.length; }
+function prevBanner() { bannerIdx = (bannerIdx - 1 + bannerPalettes.length) % bannerPalettes.length; }
+
+// Initialize global background on script load
+initBanner();
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('nav-' + tab).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// All 107 real Telegram NFT Gift collections with correct Fragment CDN slugs
+const COLLECTIONS = [
+  {name:'Artisan Brick',   slug:'artisanbrick'},
+  {name:'Astral Shard',    slug:'astralshard'},
+  {name:'B-Day Candle',    slug:'bdaycandle'},
+  {name:'Berry Box',       slug:'berrybox'},
+  {name:'Big Year',        slug:'bigyear'},
+  {name:'Bling Binky',     slug:'blingbinky'},
+  {name:'Bonded Ring',     slug:'bondedring'},
+  {name:'Bow Tie',         slug:'bowtie'},
+  {name:'Bunny Muffin',    slug:'bunnymuffin'},
+  {name:'Candy Cane',      slug:'candycane'},
+  {name:'Chill Flame',     slug:'chillflame'},
+  {name:'Clover Pin',      slug:'cloverpin'},
+  {name:'Cookie Heart',    slug:'cookieheart'},
+  {name:'Crystal Ball',    slug:'crystalball'},
+  {name:'Cupid Charm',     slug:'cupidcharm'},
+  {name:'Desk Calendar',   slug:'deskcalendar'},
+  {name:'Diamond Ring',    slug:'diamondring'},
+  {name:"Durov's Cap",     slug:'durovscap'},
+  {name:'Easter Egg',      slug:'easteregg'},
+  {name:'Electric Skull',  slug:'electricskull'},
+  {name:'Eternal Candle',  slug:'eternalcandle'},
+  {name:'Eternal Rose',    slug:'eternalrose'},
+  {name:'Evil Eye',        slug:'evileye'},
+  {name:'Faith Amulet',    slug:'faithamulet'},
+  {name:'Flying Broom',    slug:'flyingbroom'},
+  {name:'Fresh Socks',     slug:'freshsocks'},
+  {name:'Gem Signet',      slug:'gemsignet'},
+  {name:'Genie Lamp',      slug:'genielamp'},
+  {name:'Ginger Cookie',   slug:'gingercookie'},
+  {name:'Hanging Star',    slug:'hangingstar'},
+  {name:'Happy Brownie',   slug:'happybrownie'},
+  {name:'Heart Locket',    slug:'heartlocket'},
+  {name:'Heroic Helmet',   slug:'heroichelmet'},
+  {name:'Hex Pot',         slug:'hexpot'},
+  {name:'Holiday Drink',   slug:'holidaydrink'},
+  {name:'Homemade Cake',   slug:'homemadecake'},
+  {name:'Hypno Lollipop',  slug:'hypnolollipop'},
+  {name:'Ice Cream',       slug:'icecream'},
+  {name:'Input Key',       slug:'inputkey'},
+  {name:'Instant Ramen',   slug:'instantramen'},
+  {name:'Ion Gem',         slug:'iongem'},
+  {name:'Ionic Dryer',     slug:'ionicdryer'},
+  {name:'Jack-in-the-Box', slug:'jackinthebox'},
+  {name:'Jelly Bunny',     slug:'jellybunny'},
+  {name:'Jester Hat',      slug:'jesterhat'},
+  {name:'Jingle Bells',    slug:'jinglebells'},
+  {name:'Jolly Chimp',     slug:'jollychimp'},
+  {name:'Joyful Bundle',   slug:'joyfulbundle'},
+  {name:"Khabib's Papakha",slug:'khabibspapakha'},
+  {name:'Kissed Frog',     slug:'kissedfrog'},
+  {name:'Light Sword',     slug:'lightsword'},
+  {name:'Lol Pop',         slug:'lolpop'},
+  {name:'Loot Bag',        slug:'lootbag'},
+  {name:'Love Candle',     slug:'lovecandle'},
+  {name:'Love Potion',     slug:'lovepotion'},
+  {name:'Low Rider',       slug:'lowrider'},
+  {name:'Lunar Snake',     slug:'lunarsnake'},
+  {name:'Lush Bouquet',    slug:'lushbouquet'},
+  {name:'Mad Pumpkin',     slug:'madpumpkin'},
+  {name:'Magic Potion',    slug:'magicpotion'},
+  {name:'Mighty Arm',      slug:'mightyarm'},
+  {name:'Mini Oscar',      slug:'minioscar'},
+  {name:'Money Pot',       slug:'moneypot'},
+  {name:'Mood Pack',       slug:'moodpack'},
+  {name:'Moon Pendant',    slug:'moonpendant'},
+  {name:'Mousse Cake',     slug:'moussecake'},
+  {name:'Nail Bracelet',   slug:'nailbracelet'},
+  {name:'Neko Helmet',     slug:'nekohelmet'},
+  {name:'Party Sparkler',  slug:'partysparkler'},
+  {name:'Perfume Bottle',  slug:'perfumebottle'},
+  {name:'Pet Snake',       slug:'petsnake'},
+  {name:'Plush Pepe',      slug:'plushpepe'},
+  {name:'Pool Float',      slug:'poolfloat'},
+  {name:'Precious Peach',  slug:'preciouspeach'},
+  {name:'Pretty Posy',     slug:'prettyposy'},
+  {name:'Rare Bird',       slug:'rarebird'},
+  {name:'Record Player',   slug:'recordplayer'},
+  {name:'Restless Jar',    slug:'restlessjar'},
+  {name:'Sakura Flower',   slug:'sakuraflower'},
+  {name:'Santa Hat',       slug:'santahat'},
+  {name:'Scared Cat',      slug:'scaredcat'},
+  {name:'Sharp Tongue',    slug:'sharptongue'},
+  {name:'Signet Ring',     slug:'signetring'},
+  {name:'Skull Flower',    slug:'skullflower'},
+  {name:'Sky Stilettos',   slug:'skystilettos'},
+  {name:'Sleigh Bell',     slug:'sleighbell'},
+  {name:'Snake Box',       slug:'snakebox'},
+  {name:'Snoop Cigar',     slug:'snoopcigar'},
+  {name:'Snoop Dogg',      slug:'snoopdogg'},
+  {name:'Snow Globe',      slug:'snowglobe'},
+  {name:'Snow Mittens',    slug:'snowmittens'},
+  {name:'Spiced Wine',     slug:'spicedwine'},
+  {name:'Spring Basket',   slug:'springbasket'},
+  {name:'Spy Agaric',      slug:'spyagaric'},
+  {name:'Star Notepad',    slug:'starnotepad'},
+  {name:'Stellar Rocket',  slug:'stellarrocket'},
+  {name:'Swag Bag',        slug:'swagbag'},
+  {name:'Swiss Watch',     slug:'swisswatch'},
+  {name:'Tama Gadget',     slug:'tamagadget'},
+  {name:'Timeless Book',   slug:'timelessbook'},
+  {name:'Top Hat',         slug:'tophat'},
+  {name:'Toy Bear',        slug:'toybear'},
+  {name:'Trapped Heart',   slug:'trappedheart'},
+  {name:'UFC Strike',      slug:'ufcstrike'},
+  {name:'Valentine Box',   slug:'valentinebox'},
+  {name:'Vice Cream',      slug:'vicecream'},
+  {name:'Victory Medal',   slug:'victorymedal'},
+  {name:'Vintage Cigar',   slug:'vintagecigar'},
+  {name:'Voodoo Doll',     slug:'voodoodoll'},
+  {name:'Westside Sign',   slug:'westsidesign'},
+  {name:'Whip Cupcake',    slug:'whipcupcake'},
+  {name:'Winter Wreath',   slug:'winterwreath'},
+  {name:'Witch Hat',       slug:'witchhat'},
+  {name:'Xmas Stocking',   slug:'xmasstocking'},
+];
+
+// Models per collection (real Telegram attribute names)
+const MODELS = [
+  {name:'Domino',      pct:12.0}, {name:'Harlequin',   pct:11.5},
+  {name:'Red Whelp',   pct:10.0}, {name:'Hellspawn',    pct:0.5},
+  {name:'Nightshade',  pct:8.0},  {name:'Crimson',      pct:7.5},
+  {name:'Moonlit',     pct:6.0},  {name:'Frostbite',    pct:5.5},
+  {name:'Gilded',      pct:4.0},  {name:'Obsidian',     pct:3.5},
+  {name:'Phantom',     pct:3.0},  {name:'Holographic',  pct:2.5},
+  {name:'Neon Glow',   pct:2.0},  {name:'Solar Flare',  pct:1.5},
+  {name:'Void Walker', pct:1.0},  {name:'Ethereal',     pct:0.8},
+  {name:'Prismatic',   pct:0.5},  {name:'Celestial',    pct:0.3},
+];
+
+// Backdrops (real Telegram attribute names)
+const BACKDROPS = [
+  {name:'Hunter Green',    pct:12.0}, {name:'Chocolate',     pct:11.5},
+  {name:'Electric Purple', pct:10.0}, {name:'Cyberpunk',      pct:9.5},
+  {name:'Navy Blue',       pct:9.0},  {name:'Mint Green',     pct:8.5},
+  {name:'Pistachio',       pct:8.0},  {name:'Rosewood',       pct:7.5},
+  {name:'Silver Blue',     pct:7.0},  {name:'Moonstone',      pct:6.0},
+  {name:'Coral',           pct:5.5},  {name:'Amber',          pct:5.0},
+  {name:'Deep Violet',     pct:4.5},  {name:'Crimson',        pct:4.0},
+  {name:'Obsidian',        pct:3.5},  {name:'Platinum',       pct:2.0},
+  {name:'Rose Gold',       pct:1.5},  {name:'Aurora',         pct:1.0},
+  {name:'Diamond',         pct:0.5},  {name:'Void',           pct:0.3},
+];
+
+// Symbols (real Telegram attribute names)
+const SYMBOLS = [
+  {name:'Star',      pct:15.0}, {name:'Heart',    pct:12.0},
+  {name:'Moon',      pct:10.0}, {name:'Sun',      pct:9.0},
+  {name:'Diamond',   pct:8.0},  {name:'Crown',    pct:7.0},
+  {name:'Shield',    pct:6.0},  {name:'Flame',    pct:5.0},
+  {name:'Lightning', pct:4.5},  {name:'Snowflake',pct:4.0},
+  {name:'Clover',    pct:3.5},  {name:'Ring',     pct:3.0},
+  {name:'Skull',     pct:2.5},  {name:'Eye',      pct:2.0},
+  {name:'Infinity',  pct:1.5},  {name:'Dragon',   pct:1.0},
+  {name:'Phoenix',   pct:0.5},  {name:'Unicorn',  pct:0.3},
+];
+
+function pickRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function rnd(min, max) { return +(min + Math.random() * (max - min)).toFixed(1); }
+
+// Price is based on model rarity and collection name
+function getPrice(model, colName) {
+  let base = 416;
+  if (colName === 'Cupid Charm') base = 2100;
+  else if (colName === "Durov's Cap") base = 50000;
+  else if (colName === 'Heroic Helmet') base = 19000;
+  else if (colName === 'Plush Pepe') base = 535000;
+  else if (colName === 'Mighty Arm') base = 12000;
+  else if (colName === 'Kissed Frog') base = 4000;
+  else if (colName === 'Diamond Ring') base = 5800;
+  else if (colName === 'Plum') base = 29000;
+  else {
+    let h = 0;
+    if (colName) {
+      for(let i = 0; i < colName.length; i++) h = Math.imul(31, h) + colName.charCodeAt(i) | 0;
+    }
+    base = 400 + (Math.abs(h) % 4000);
+  }
+
+  let mult = 1;
+  if (model.pct <= 0.5)  mult = rnd(25, 60);
+  else if (model.pct <= 1.0)  mult = rnd(8, 20);
+  else if (model.pct <= 3.0)  mult = rnd(3, 8);
+  else if (model.pct <= 6.0)  mult = rnd(1.5, 3);
+  else mult = rnd(1, 1.5);
+
+  return Math.floor(base * mult);
+}
+
+// Реальные данные с fragment.com/api
+let ALL_LOTS = [];
+let filteredLots = [];
+let shownCount = 0;
+const PAGE = 50;
+
+// Хэш берётся из публичного JS fragment.com (обновляется периодически)
+const FRAGMENT_API = 'https://fragment.com/api';
+let fragmentHash = '';
+
+async function getFragmentHash() {
+  try {
+    const url = 'https://corsproxy.io/?' + encodeURIComponent('https://fragment.com/gifts');
+    const r = await fetch(url, {headers:{'Accept':'text/html'}});
+    const t = await r.text();
+    const m = t.match(/hash=([a-f0-9]{16,})/);
+    if (m) return m[1];
+  } catch(e) {}
+  return '';
+}
+
+async function fetchFragmentPage(collection, offset, hash) {
+  const body = new URLSearchParams({
+    type: 'gifts',
+    query: '',
+    collection: collection,
+    sort: 'price',
+    limit: '50',
+    offset: String(offset)
+  });
+  const targetUrl = `${FRAGMENT_API}?hash=${hash}&method=searchItems`;
+  const proxyUrl = 'https://corsproxy.io/?' + encodeURIComponent(targetUrl);
+
+  const r = await fetch(proxyUrl, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json'},
+    body: body.toString()
+  });
+  if (!r.ok) return [];
+  const json = await r.json();
+  if (!json.items) return [];
+  return json.items;
+}
+
+function parseFragmentItem(item, col) {
+  // Парсим ответ Fragment: поля name, slug, price, attributes
+  const slug = item.slug || col.slug;
+  const nameParts = (item.name || col.name).split(' #');
+  const colName = nameParts[0] || col.name;
+  const giftNum = nameParts[1] ? parseInt(nameParts[1]) : (item.num || 0);
+  const priceTon = item.price
+    ? parseFloat((parseInt(item.price) / 1e9).toFixed(2))
+    : 0;
+  const attrs = item.attributes || {};
+  const model    = {name: attrs.Model    || attrs.model    || '—', pct: parseFloat(attrs.ModelRarity    || 0)};
+  const backdrop = {name: attrs.Backdrop || attrs.backdrop || '—', pct: parseFloat(attrs.BackdropRarity || 0)};
+  const symbol   = {name: attrs.Symbol   || attrs.symbol   || '—', pct: parseFloat(attrs.SymbolRarity   || 0)};
+  return {
+    id: giftNum,
+    col: colName,
+    slug: slug,
+    giftNum: giftNum,
+    model, backdrop, symbol,
+    price: priceTon,
+    rawItem: item
+  };
+}
+
+async function loadAllFromFragment() {
+  // 1. Сначала СРАЗУ грузим реальные данные через API
+  let fetchedLots = [];
+  try {
+    const res = await fetch('/api/lots?limit=1000');
+    if (res.ok) {
+      const data = await res.json();
+      if (data.ok && data.items) {
+        fetchedLots = data.items;
+      }
+    }
+  } catch (e) {
+    console.error('[Fragment API] Error fetching local lots:', e);
+  }
+
+  if (fetchedLots.length > 0) {
+    const tonLots = fetchedLots.filter(l => l.currency !== 'stars');
+    const starsLots = fetchedLots.filter(l => l.currency === 'stars');
+
+    // Перемешиваем каждый массив при загрузке
+    tonLots.sort(() => Math.random() - 0.5);
+    starsLots.sort(() => Math.random() - 0.5);
+
+    // Собираем поочередно для равномерного 50/50 распределения
+    ALL_LOTS = [];
+    const maxLen = Math.max(tonLots.length, starsLots.length);
+    for (let i = 0; i < maxLen; i++) {
+      // Чтобы всегда начиналось рандомно, иногда первым кладем TON, иногда Stars
+      if (Math.random() > 0.5) {
+        if (tonLots[i]) ALL_LOTS.push(tonLots[i]);
+        if (starsLots[i]) ALL_LOTS.push(starsLots[i]);
+      } else {
+        if (starsLots[i]) ALL_LOTS.push(starsLots[i]);
+        if (tonLots[i]) ALL_LOTS.push(tonLots[i]);
+      }
+    }
+  } else {
+    buildFallbackLots();
+  }
+  initRender();
+
+  // 2. Затем в фоне пытаемся получить реальные данные с Fragment API
+  const grid = document.getElementById('nftGrid');
+  if (grid) {
+    const loadingEl = document.createElement('div');
+    loadingEl.style = 'padding:10px;text-align:center;color:var(--text3);grid-column:1/-1;font-size:12px;';
+    loadingEl.textContent = 'Пытаемся синхронизировать реальные данные с Fragment...';
+    grid.prepend(loadingEl);
+  }
+
+  fragmentHash = await getFragmentHash();
+  if (!fragmentHash) {
+    // Если CORS заблокировал запрос (частая проблема в браузере) — оставляем fallback
+    if (grid && grid.firstChild && grid.firstChild.textContent.includes('Пытаемся')) {
+      grid.firstChild.remove();
+    }
+    return;
+  }
+
+  try {
+    const collectionsToLoad = COLLECTIONS.slice(0, 20); // первые 20 коллекций
+    const promises = collectionsToLoad.map(col =>
+      fetchFragmentPage(col.slug, 0, fragmentHash)
+        .then(items => items.map(it => parseFragmentItem(it, col)))
+        .catch(() => [])
+    );
+    const results = await Promise.all(promises);
+    const realLots = results.flat().filter(l => l.giftNum > 0);
+
+    if (realLots.length > 0) {
+      // Сохраняем Stars лоты, которые уже были загружены с нашего бэкенда
+      const existingStarsLots = ALL_LOTS.filter(l => l.currency === 'stars');
+
+      // Объединяем реальные TON лоты с Fragment и наши Stars лоты
+      ALL_LOTS = [...realLots, ...existingStarsLots];
+      ALL_LOTS.sort(() => Math.random() - 0.5);
+
+      initRender(); // Обновляем UI реальными данными
+    } else {
+       if (grid && grid.firstChild && grid.firstChild.textContent.includes('Пытаемся')) {
+        grid.firstChild.remove();
+      }
+    }
+  } catch (e) {
+    console.error("Ошибка загрузки с Fragment:", e);
+    if (grid && grid.firstChild && grid.firstChild.textContent.includes('Пытаемся')) {
+      grid.firstChild.remove();
+    }
+  }
+}
+
+function buildFallbackLots() {
+  let lotId = 1000;
+  COLLECTIONS.forEach(col => {
+    for (let i = 0; i < 20; i++) {
+      const model    = pickRandom(MODELS);
+      const backdrop = pickRandom(BACKDROPS);
+      const symbol   = pickRandom(SYMBOLS);
+      const giftNum  = Math.floor(Math.random() * 400) + 1;
+      const priceStars = Math.floor(Math.random() * 3000) + 200;
+      ALL_LOTS.push({
+        id: lotId++, col: col.name, slug: col.slug, giftNum,
+        model, backdrop, symbol,
+        priceStars,
+        priceTon: parseFloat((priceStars / 250).toFixed(2)),
+        price: priceStars,
+        currency: 'stars'
+      });
+    }
+  });
+  ALL_LOTS.sort(() => Math.random() - 0.5);
+}
+
+function initRender() {
+  filteredLots = [...ALL_LOTS];
+  shownCount = 0;
+  const grid = document.getElementById('nftGrid');
+  if (grid) grid.innerHTML = '';
+  selectedCol = 'All';
+  document.getElementById('colVal').textContent = 'All';
+  renderLots();
+}
+
+// Номера
+let ALL_NUMBERS = [];
+let filteredNumbers = [];
+
+function genNumbers() {
+  for (let i = 0; i < 50; i++) {
+    const p1 = Math.floor(Math.random() * 9000 + 1000);
+    const p2 = Math.floor(Math.random() * 9000 + 1000);
+    const formatted = `+888 ${p1} ${p2}`;
+    const price = Math.floor(Math.random() * 700) + 300;
+    ALL_NUMBERS.push({ num: formatted, price: price });
+  }
+  filteredNumbers = [...ALL_NUMBERS];
+}
+
+// Populate Model/Backdrop filter dropdowns
+function populateFilters() {
+  const modelSel = document.getElementById('filterModel');
+  const backdropSel = document.getElementById('filterBackdrop');
+  MODELS.forEach(m => {
+    const o = document.createElement('option');
+    o.textContent = m.name;
+    modelSel.appendChild(o);
+  });
+  BACKDROPS.forEach(b => {
+    const o = document.createElement('option');
+    o.textContent = b.name;
+    backdropSel.appendChild(o);
+  });
+}
+
+function getPriceDisplay(lot) {
+  if (lot.currency === 'stars') {
+    const stars = (lot.priceStars || lot.price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+    return `<div class="nft-price">
+      <span class="nft-price-stars">${STAR_ICON}${stars}</span>
+    </div>`;
+  } else {
+    const formatted = (lot.priceTon || lot.price || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+    return `<div class="nft-price">
+      <span class="nft-price-ton" style="font-size:13px;font-weight:700;opacity:1;">${TON_ICON}${formatted} TON</span>
+    </div>`;
+  }
+}
+
+function getGiftVisualStyle(lot) {
+  const names = {
+    'Lemongrass': 'linear-gradient(135deg,#365314,#84cc16)',
+    'Dark Green': 'linear-gradient(135deg,#064e3b,#10b981)',
+    'Dark Blue': 'linear-gradient(135deg,#172554,#3b82f6)',
+    'Purple': 'linear-gradient(135deg,#581c87,#c084fc)',
+    'Red': 'linear-gradient(135deg,#7f1d1d,#ef4444)'
+  };
+  return names[lot?.backdrop?.name] || 'linear-gradient(135deg,#111827,#374151)';
+}
+
+
+function getBackdropLayer(lot) {
+  const name = lot?.backdrop?.name || '';
+  const map = {
+    'Meadow':'linear-gradient(135deg,#166534,#86efac)',
+    'Aquamarine':'linear-gradient(135deg,#0891b2,#67e8f9)',
+    'Lemongrass':'linear-gradient(135deg,#365314,#d9f99d)',
+    'Amethyst':'linear-gradient(135deg,#581c87,#c084fc)',
+    'Chocolate':'linear-gradient(135deg,#451a03,#d97706)'
+  };
+  return map[name] || getGiftVisualStyle(lot);
+}
+function getPatternLayer(lot) {
+  const p = lot?.pattern?.name || lot?.pattern;
+  if (!p) return 'none';
+  return 'radial-gradient(circle, rgba(255,255,255,.12) 1px, transparent 2px)';
+}
+function getSymbolLayer(lot) {
+  const s = lot?.symbol?.name || '';
+  return s ? '✦' : '';
+}
+
+function renderCard(lot) {
+  const el = document.createElement('div');
+  el.className = 'nft-card';
+  el.style.background = getGiftVisualStyle(lot);
+  const nftUrl = lot.giftNum ? `/api/image?path=gift/${lot.slug}-${lot.giftNum}.medium.jpg` : `/gifts_media/${lot.slug}.webp`;
+  const localUrl = `/gifts_media/${lot.slug}.webp`;
+  const fallbackUrl = `/gifts_media/${lot.slug}.webp`;
+  el.onclick = () => openNFT(lot);
+  const priceHtml = getPriceDisplay(lot);
+
+  // Determine correct price and currency
+  const isStars = lot.currency === 'stars';
+  const cartPrice = isStars ? (lot.priceStars || lot.price) : (lot.priceTon || lot.price);
+  const cartCurrency = isStars ? 'stars' : 'ton';
+  const cartLabel = `${lot.col} #${lot.giftNum || lot.id}`;
+
+  el.innerHTML = `
+    <div class="nft-thumb gift-preview" style="background:${getGiftVisualStyle(lot)}">
+      <div class="gift-backdrop-layer" style="background:${getBackdropLayer(lot)}"></div>
+      <div class="gift-pattern-layer" style="background:${getPatternLayer(lot)}"></div>
+      <div class="gift-symbol-layer">${getSymbolLayer(lot)}</div>
+      <img class="gift-main-image" src="${nftUrl}" alt="${lot.col}" loading="lazy"
+           onerror="this.onerror=null; this.src='${localUrl}'; this.classList.add('fallback-img'); this.onerror=function(){this.src='${fallbackUrl}'; this.onerror=null;};" />
+      <div class="nft-tag">#${lot.giftNum || lot.id}</div>
+    </div>
+    <div class="nft-body">
+      <div class="nft-name">${lot.col}</div>
+      <div class="nft-attrs">
+        <div class="nft-attr">
+          <span class="nft-attr-type">М</span>
+          <span class="nft-attr-val">${lot.model.name}</span>
+        </div>
+        <div class="nft-attr">
+          <span class="nft-attr-type">Ф</span>
+          <span class="nft-attr-val">${lot.backdrop.name}</span>
+        </div>
+        <div class="nft-attr">
+          <span class="nft-attr-type">С</span>
+          <span class="nft-attr-val">${lot.symbol.name}</span>
+        </div>
+      </div>
+      <div class="nft-foot">
+        ${priceHtml}
+        <button class="buy-btn" id="buy-${lot.slug}-${lot.giftNum || lot.id}">Купить</button>
+      </div>
+    </div>`;
+
+  // Attach buy click via JS to avoid quote-escaping issues in onclick attributes
+  const buyBtn = el.querySelector('.buy-btn');
+  if (buyBtn) {
+    buyBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      addCartItem(cartLabel, cartPrice, cartCurrency);
+    });
+  }
+
+  return el;
+}
+
+function renderLots() {
+  const grid = document.getElementById('nftGrid');
+  const chunk = filteredLots.slice(shownCount, shownCount + PAGE);
+  chunk.forEach(lot => grid.appendChild(renderCard(lot)));
+  shownCount += chunk.length;
+  const wrap = document.getElementById('loadMoreWrap');
+  if (wrap) wrap.style.display = shownCount >= filteredLots.length ? 'none' : 'block';
+}
+
+function loadMore() { renderLots(); }
+
+let selectedCol = 'All';
+
+function applyFilters() {
+  const q    = (document.getElementById('srch')?.value || '').toLowerCase();
+  const col  = selectedCol;
+  const mod  = document.getElementById('filterModel')?.value || 'All';
+  const bk   = document.getElementById('filterBackdrop')?.value || 'All';
+  const pv   = parseInt(document.getElementById('priceRange')?.value || '0');
+
+  filteredLots = ALL_LOTS.filter(l => {
+    const mq  = !q  || l.col.toLowerCase().includes(q) || String(l.id).includes(q);
+    const mc  = col === 'All' || l.col === col;
+    const mm  = mod === 'All' || l.model.name === mod;
+    const mb  = bk  === 'All' || l.backdrop.name === bk;
+    const mp  = pv  === 0     || l.price <= pv;
+    return mq && mc && mm && mb && mp;
+  });
+
+  const grid = document.getElementById('nftGrid');
+  grid.innerHTML = '';
+  shownCount = 0;
+  renderLots();
+}
+
+function onPrice(v) {
+  const n = parseInt(v);
+  document.getElementById('priceInfo').textContent = n === 0 ? 'Любая' : '⭐ ' + n.toLocaleString('ru');
+  applyFilters();
+}
+
+function filterNFTs() { applyFilters(); }
+
+function renderColList() {
+  const list = document.getElementById('colList');
+  if (!list) return;
+  const q = (document.getElementById('colSrch')?.value || '').toLowerCase();
+
+  let html = `
+    <div class="col-sel-item" onclick="selectCol('All')">
+      <div class="col-sel-emoji" style="display:flex; align-items:center; justify-content:center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:20px; height:20px; color:var(--accent); filter:drop-shadow(0 0 3px rgba(46,134,255,0.4));">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          <path d="M2 12h20"/>
+        </svg>
+      </div>
+      <div class="col-sel-name">Все коллекции</div>
+    </div>
+  `;
+
+  COLLECTIONS.forEach(c => {
+    if (q && !c.name.toLowerCase().includes(q)) return;
+    html += `
+      <div class="col-sel-item" onclick="selectCol('${c.name.replace(/'/g, "\\'")}')">
+        <img class="col-sel-img" src="/gifts_media/${c.slug}.webp" onerror="this.style.display='none'" />
+        <div class="col-sel-name">${c.name}</div>
+      </div>
+    `;
+  });
+
+  list.innerHTML = html;
+}
+
+function openColSel() {
+  document.getElementById('colSrch').value = '';
+  renderColList();
+  openSheet('colSelSheet');
+}
+
+function filterColList() {
+  renderColList();
+}
+
+function selectCol(name) {
+  selectedCol = name;
+  document.getElementById('colVal').textContent = name;
+  closeSheet('colSelSheet');
+  applyFilters();
+}
+
+function renderNumbers() {
+  const grid = document.getElementById('numbersGrid');
+  if (!grid) return;
+  if (filteredNumbers.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-market" style="grid-column: 1/-1; width: 100%">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="5" y="2" width="14" height="20" rx="2"/>
+            <line x1="12" y1="18" x2="12.01" y2="18" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h3>Номера не найдены</h3>
+        <p>По вашему запросу ничего не найдено.</p>
+      </div>
+    `;
+    return;
+  }
+  grid.innerHTML = filteredNumbers.map(n => `
+    <div class="num-card" onclick="openNum('${n.num}', ${n.price})">
+      <div class="num-ico" style="display:flex; align-items:center; justify-content:center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px; height:20px; color:var(--accent); filter:drop-shadow(0 0 3px rgba(46,134,255,0.4));">
+          <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+          <line x1="12" y1="18" x2="12.01" y2="18" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="num-info">
+        <div class="num-val">${n.num}</div>
+        <div class="num-type">Анонимный номер</div>
+      </div>
+      <div class="num-right">
+        <div class="num-ton" style="color:var(--ton); font-weight:700;">${TON_ICON}${n.price} TON</div>
+        <div class="num-rub">~${(n.price * 150).toLocaleString()} ₽</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function applyNumbersFilter() {
+  const q = document.getElementById('numSrch').value.toLowerCase();
+  filteredNumbers = ALL_NUMBERS.filter(n => n.num.toLowerCase().includes(q));
+  renderNumbers();
+}
+
+const TRANSLATIONS = {
+  ru: {
+    market: "Маркет",
+    numbers: "Номера",
+    inventory: "Инвентарь",
+    profile: "Профиль",
+    wallet: "Кошелёк",
+    balance: "Баланс",
+    deposit: "Пополнить",
+    withdraw: "Вывести",
+    address: "Адрес",
+    stars: "Stars",
+    ton: "TON",
+    marketTitle: "MetoMarket",
+    marketSub: "Telegram NFT · Подарки и коллекции",
+    searchPlaceholder: "Поиск по ID или названию…",
+    searchFragPlaceholder: "Поиск коллекции на Fragment…",
+    loadingSync: "Пытаемся синхронизировать реальные данные с Fragment...",
+    cartEmpty: "Корзина пуста",
+    cartTitle: "Корзина",
+    checkout: "Оформить заказ",
+    paymentTitle: "Выберите способ оплаты",
+    payStars: "Telegram Stars",
+    payTon: "TON",
+    price: "Цена",
+    model: "Модель",
+    backdrop: "Фон",
+    symbol: "Символ",
+    buyBtn: "Купить",
+    sellTitle: "Пополнение инвентаря",
+    sellStep1: "Шаг 1. Откройте подарки",
+    sellStep1Desc: "Откройте ваши подарки в приложении Telegram (раздел «Подарки» в настройках).",
+    sellStep2: "Шаг 2. Передача боту",
+    sellStep2Desc: "Передайте выбранный подарок на юзернейм <strong style=\"color:var(--text); font-weight:700;\">@metobank</strong>.<br/><br/>После передачи нажмите «Далее» для указания цены.",
+    sellStep3: "Шаг 3. Цена и валюта",
+    sellStep3Desc: "Укажите желаемую цену продажи:",
+    sellStep3MethodLabel: "Способ получения средств при продаже:",
+    sellStep4: "Шаг 4. Подтверждение",
+    sellStep4Desc: "Пожалуйста, убедитесь, что:",
+    sellStep4Bullet1: "Вы отправили подарок боту <strong style=\"color:var(--text)\">@metobank</strong>.",
+    sellStep4Bullet2: "Установлена цена: ",
+    sellMethodStars: "В Telegram Stars",
+    sellMethodTon: "В криптовалюте TON",
+    verificationSuccess: "Подарок успешно верифицирован! ✓",
+    verificationPending: "Ожидание отправки подарка...",
+    verifyBtn: "Я отправил, проверить",
+    minPriceTip: "Минимум:",
+    usernamePlaceholder: "Например: @durov",
+    withdrawTitle: "Вывод средств",
+    withdrawAddress: "Куда вывести:",
+    withdrawAmount: "Сумма вывода:",
+    withdrawConfirm: "Запросить вывод",
+    toastCopied: "Адрес скопирован ✓",
+    toastCartAdded: "Добавлено в корзину ✓",
+    toastPayConfirm: "Ожидание подтверждения транзакции в кошельке...",
+    toastPaySuccess: "Транзакция отправлена в сеть! ✓",
+    toastCancel: "Транзакция отменена пользователем ❌",
+    toastError: "Ошибка при отправке транзакции ❌",
+    toastWithdrawSuccess: "Заявка отправлена администратору ✓",
+    toastPaymentSuccess: "Оплата прошла успешно ✓",
+
+    // Additional UI items
+    langSheetTitle: "Выберите язык / Select Language",
+    closeBtn: "Закрыть",
+    anyPrice: "Любая",
+    loadMore: "Загрузить ещё",
+    collectionLabel: "Коллекция",
+    modelLabel: "Модель",
+    backdropLabel: "Фон",
+    allLabel: "Все",
+    daysWithUs: "Дней с нами",
+    openInventoryBtn: "🎒 Открыть инвентарь",
+    fragmentLiveTitle: "Fragment Live Рынок",
+    fragmentLiveSub: "Официальные TON-аукционы в реальном времени",
+    onSaleFilter: "На продаже",
+    allFilter: "Все",
+    noCollectionsFound: "Коллекций не найдено",
+    withdrawToStars: "Telegram Stars ⭐",
+    withdrawToTon: "TON 🔷",
+    withdrawStarsLabel: "Куда вывести звезды?",
+    withdrawInputStarsPlaceholder: "Например: @username",
+    withdrawInputTonPlaceholder: "Адрес вашего TON кошелька",
+    balanceStarsLabel: "Stars",
+    balanceTonLabel: "TON",
+    bonusLabel: "Кэшбэк Бонус",
+    withdrawPopupBtn: "Вывод средств",
+    emptyInventoryTitle: "В инвентаре пусто",
+    emptyInventorySub: "У вас пока нет добавленных подарков.",
+    depositInventoryBtn: "Пополнить инвентарь",
+
+    // Verification details
+    verifyStatusTitle: "Проверка получения подарка",
+    vStep1Text: "Инициализация соединения с сервером Telegram...",
+    vStep2Text: "Проверка входящих подарков @metobank...",
+    vStep3Text: "Поиск отправленного подарка в истории аккаунта...",
+    verifyErrTitle: "Подарок не обнаружен",
+    verifyErrSub: "Подарок на аккаунте @metobank не обнаружен. Обычно отправка подарка через Telegram занимает от нескольких секунд до минуты. Пожалуйста, убедитесь, что вы отправили подарок именно на юзернейм @metobank.",
+    verifyRetryBtn: "Повторить проверку",
+
+    idLabel: "ID",
+    networkFeeLabel: "Комиссия сети",
+    marketFeeLabel: "Комиссия маркета",
+    addToCart: "Добавить в корзину",
+    anonymousNum: "Анонимный номер Telegram NFT",
+    numTitle: "Номера",
+    numSearchPlaceholder: "Поиск по номеру...",
+    numCardSub: "Анонимный номер",
+    numNotFoundTitle: "Номера не найдены",
+    numNotFoundSub: "По вашему запросу ничего не найдено.",
+    applicationSubmittedTitle: "Заявка подана",
+    applicationSubmittedSub: "Ваша заявка на вывод подана. Ожидайте от 24 до 48 часов.",
+    doneBtn: "Готово",
+    nextBtn: "Далее",
+    backBtn: "Назад",
+
+    wdBalLabel: "Баланс",
+    wdCurrencyLabel: "Выберите валюту для вывода:",
+    wdStarsTargetLabel: "Куда вывести звезды?",
+    wdSelf: "Себе",
+    wdOther: "Другому",
+    wdOtherUsernamePlaceholder: "@username получателя",
+    wdAmountPlaceholder: "Введите сумму",
+    wdCancelBtn: "Отмена",
+    wdSubmitBtn: "Вывести",
+
+    verificationSuccessTitle: "Успешно подтверждено",
+    verifyErrHeader: "Ошибка верификации",
+    verifyErrSystemNotConfigured: "Система верификации не настроена. Пожалуйста, обратитесь к администратору для инициализации сессии через команду <code>python verify_gift.py --setup</code>.",
+    verifyErrNetwork: "Ошибка сети",
+
+    toastGiftVerified: "Подарок успешно верифицирован! ✓",
+    toastGiftListed: "Ваш подарок вскоре будет выставлен на продажу, ожидайте! ✓",
+    toastMinPriceTon: "Минимальная цена — 5 TON 🔷",
+    toastMinPriceStars: "Минимальная цена — 400 ⭐",
+    toastInvalidAmount: "Введите корректную сумму",
+    toastInsufficientFunds: "Недостаточно средств на балансе",
+    toastConnectWallet: "Сначала подключите кошелёк 🔷",
+    bankBtn: "Банк"
+  },
+  en: {
+    market: "Market",
+    numbers: "Numbers",
+    inventory: "Inventory",
+    profile: "Profile",
+    wallet: "Wallet",
+    balance: "Balance",
+    deposit: "Deposit",
+    withdraw: "Withdraw",
+    address: "Address",
+    stars: "Stars",
+    ton: "TON",
+    marketTitle: "MetoMarket",
+    marketSub: "Telegram NFT · Gifts & Collections",
+    searchPlaceholder: "Search by ID or name…",
+    searchFragPlaceholder: "Search collections on Fragment…",
+    loadingSync: "Attempting to sync live data with Fragment...",
+    cartEmpty: "Your cart is empty",
+    cartTitle: "Cart",
+    checkout: "Checkout",
+    paymentTitle: "Choose payment method",
+    payStars: "Telegram Stars",
+    payTon: "TON",
+    price: "Price",
+    model: "Model",
+    backdrop: "Backdrop",
+    symbol: "Symbol",
+    buyBtn: "Buy Now",
+    sellTitle: "Deposit Inventory",
+    sellStep1: "Step 1. Open Gifts",
+    sellStep1Desc: "Open your gifts in the Telegram app (Gifts section in settings).",
+    sellStep2: "Step 2. Transfer to Bot",
+    sellStep2Desc: "Transfer the selected gift to username <strong style=\"color:var(--text); font-weight:700;\">@metobank</strong>.<br/><br/>After transfer, click \"Next\" to specify the price.",
+    sellStep3: "Step 3. Price & Currency",
+    sellStep3Desc: "Specify the desired selling price:",
+    sellStep3MethodLabel: "Payment receiving method:",
+    sellStep4: "Step 4. Confirmation",
+    sellStep4Desc: "Please make sure that:",
+    sellStep4Bullet1: "You sent the gift to bot <strong style=\"color:var(--text)\">@metobank</strong>.",
+    sellStep4Bullet2: "Set price: ",
+    sellMethodStars: "In Telegram Stars",
+    sellMethodTon: "In cryptocurrency TON",
+    verificationSuccess: "Gift successfully verified! ✓",
+    verificationPending: "Waiting for you to send the gift...",
+    verifyBtn: "I have sent it, check",
+    minPriceTip: "Minimum:",
+    usernamePlaceholder: "E.g., @durov",
+    withdrawTitle: "Withdraw Funds",
+    withdrawAddress: "Withdraw to:",
+    withdrawAmount: "Withdrawal amount:",
+    withdrawConfirm: "Request Withdrawal",
+    toastCopied: "Address copied ✓",
+    toastCartAdded: "Added to cart ✓",
+    toastPayConfirm: "Waiting for transaction confirmation in wallet...",
+    toastPaySuccess: "Transaction broadcasted! ✓",
+    toastCancel: "Transaction cancelled by user ❌",
+    toastError: "Error sending transaction ❌",
+    toastWithdrawSuccess: "Request sent to administrator ✓",
+    toastPaymentSuccess: "Payment successful ✓",
+
+    // Additional UI items
+    langSheetTitle: "Select Language / Выберите язык",
+    closeBtn: "Close",
+    anyPrice: "Any",
+    loadMore: "Load More",
+    collectionLabel: "Collection",
+    modelLabel: "Model",
+    backdropLabel: "Backdrop",
+    allLabel: "All",
+    daysWithUs: "Days with us",
+    openInventoryBtn: "🎒 Open Inventory",
+    fragmentLiveTitle: "Fragment Live Market",
+    fragmentLiveSub: "Official TON auctions in real time",
+    onSaleFilter: "On Sale",
+    allFilter: "All",
+    noCollectionsFound: "No collections found",
+    withdrawToStars: "Telegram Stars ⭐",
+    withdrawToTon: "TON 🔷",
+    withdrawStarsLabel: "Where to withdraw stars?",
+    withdrawInputStarsPlaceholder: "E.g. @username",
+    withdrawInputTonPlaceholder: "Your TON wallet address",
+    balanceStarsLabel: "Stars",
+    balanceTonLabel: "TON",
+    bonusLabel: "Cashback Bonus",
+    withdrawPopupBtn: "Withdraw Funds",
+    emptyInventoryTitle: "Inventory is empty",
+    emptyInventorySub: "You do not have any added gifts yet.",
+    depositInventoryBtn: "Deposit Inventory",
+
+    // Verification details
+    verifyStatusTitle: "Gift Verification Process",
+    vStep1Text: "Initializing connection with Telegram server...",
+    vStep2Text: "Checking incoming gifts of @metobank...",
+    vStep3Text: "Searching sent gift in account history...",
+    verifyErrTitle: "Gift Not Found",
+    verifyErrSub: "Gift on account @metobank not found. Usually gift transfer through Telegram takes from a few seconds to a minute. Please make sure that you sent the gift to username @metobank.",
+    verifyRetryBtn: "Retry verification",
+
+    idLabel: "ID",
+    networkFeeLabel: "Network Fee",
+    marketFeeLabel: "Market Fee",
+    addToCart: "Add to Cart",
+    anonymousNum: "Anonymous Telegram NFT Number",
+    numTitle: "Numbers",
+    numSearchPlaceholder: "Search by number...",
+    numCardSub: "Anonymous Number",
+    numNotFoundTitle: "Numbers Not Found",
+    numNotFoundSub: "Nothing was found matching your query.",
+    applicationSubmittedTitle: "Application Submitted",
+    applicationSubmittedSub: "Your withdrawal request has been submitted. Please wait 24 to 48 hours.",
+    doneBtn: "Done",
+    nextBtn: "Next",
+    backBtn: "Back",
+
+    wdBalLabel: "Balance",
+    wdCurrencyLabel: "Select currency for withdrawal:",
+    wdStarsTargetLabel: "Where to withdraw stars?",
+    wdSelf: "To Myself",
+    wdOther: "To Someone Else",
+    wdOtherUsernamePlaceholder: "Recipient's @username",
+    wdAmountPlaceholder: "Enter amount",
+    wdCancelBtn: "Cancel",
+    wdSubmitBtn: "Withdraw",
+
+    verificationSuccessTitle: "Successfully verified",
+    verifyErrHeader: "Verification error",
+    verifyErrSystemNotConfigured: "Verification system is not configured. Please contact the administrator to initialize the session via command <code>python verify_gift.py --setup</code>.",
+    verifyErrNetwork: "Network error",
+
+    toastGiftVerified: "Gift successfully verified! ✓",
+    toastGiftListed: "Your gift will be listed for sale soon, please wait! ✓",
+    toastMinPriceTon: "Minimum price is 5 TON 🔷",
+    toastMinPriceStars: "Minimum price is 400 ⭐",
+    toastInvalidAmount: "Enter a valid amount",
+    toastInsufficientFunds: "Insufficient balance",
+    toastConnectWallet: "Connect wallet first 🔷",
+    bankBtn: "Bank"
+  },
+  ar: {
+    market: "السوق",
+    numbers: "الأرقام",
+    inventory: "المخزون",
+    profile: "الملف الشخصي",
+    wallet: "المحفظة",
+    balance: "الرصيد",
+    deposit: "إيداع",
+    withdraw: "سحب",
+    address: "العنوان",
+    stars: "نجوم",
+    ton: "تون",
+    marketTitle: "إيزي ماركت",
+    marketSub: "رموز Telegram NFT · الهدايا والمجموعات",
+    searchPlaceholder: "البحث عن طريق المعرف أو الاسم...",
+    searchFragPlaceholder: "البحث عن المجموعات على Fragment...",
+    loadingSync: "محاولة مزامنة البيانات مع Fragment...",
+    cartEmpty: "عربة التسوق فارغة",
+    cartTitle: "عربة التسوق",
+    checkout: "الدفع",
+    paymentTitle: "اختر طريقة الدفع",
+    payStars: "نجوم تليجرام",
+    payTon: "عملة TON",
+    price: "السعر",
+    model: "النموذج",
+    backdrop: "الخلفية",
+    symbol: "الرمز",
+    buyBtn: "شراء الآن",
+    sellTitle: "إيداع الهدية",
+    sellStep1: "الخطوة 1. افتح الهدايا",
+    sellStep1Desc: "افتح هداياك في تطبيق Telegram (قسم الهدايا في الإعدادات).",
+    sellStep2: "الخطوة 2. النقل إلى البوت",
+    sellStep2Desc: "قم بنقل الهدية المحددة إلى اسم المستخدم <strong style=\"color:var(--text); font-weight:700;\">@metobank</strong>.<br/><br/>بعد النقل، انقر فوق \"التالي\" لتحديد السعر.",
+    sellStep3: "الخطوة 3. السعر والعملة",
+    sellStep3Desc: "حدد سعر البيع المطلوب:",
+    sellStep3MethodLabel: "طريقة استلام الدفع عند البيع:",
+    sellStep4: "الخطوة 4. تأكيد",
+    sellStep4Desc: "يرجى التأكد من أن:",
+    sellStep4Bullet1: "قد أرسلت الهدية للبوت <strong style=\"color:var(--text)\">@metobank</strong>.",
+    sellStep4Bullet2: "السعر المحدد: ",
+    sellMethodStars: "في نجوم تليجرام",
+    sellMethodTon: "في عملة TON المشفرة",
+    verificationSuccess: "تم التحقق من الهدية بنجاح! ✓",
+    verificationPending: "في انتظار إرسال الهدية...",
+    verifyBtn: "لقد أرسلتها، تحقق الآن",
+    minPriceTip: "الحد الأدنى:",
+    usernamePlaceholder: "مثال: @durov",
+    withdrawTitle: "سحب الأموال",
+    withdrawAddress: "سحب إلى:",
+    withdrawAmount: "مبلغ السحب:",
+    withdrawConfirm: "طلب السحب",
+    toastCopied: "تم نسخ العنوان ✓",
+    toastCartAdded: "تمت الإضافة إلى العربة ✓",
+    toastPayConfirm: "في انتظار تأكيد المعاملة في محفظتك...",
+    toastPaySuccess: "تم إرسال المعاملة إلى الشبكة! ✓",
+    toastCancel: "تم إلغاء المعاملة من قبل المستخدم ❌",
+    toastError: "خطأ أثناء إرسال المعاملة ❌",
+    toastWithdrawSuccess: "تم إرسال الطلب إلى المسؤول ✓",
+    toastPaymentSuccess: "تم الدفع بنجاح ✓",
+
+    // Additional UI items
+    langSheetTitle: "اختر لغتك / Select Language",
+    closeBtn: "إغلاق",
+    anyPrice: "أي سعر",
+    loadMore: "تحميل المزيد",
+    collectionLabel: "المجموعة",
+    modelLabel: "النموذج",
+    backdropLabel: "الخلفية",
+    allLabel: "الكل",
+    daysWithUs: "أيام معنا",
+    openInventoryBtn: "🎒 افتح المخزون",
+    fragmentLiveTitle: "سوق Fragment المباشر",
+    fragmentLiveSub: "مزادات TON الرسمية في الوقت الفعلي",
+    onSaleFilter: "معروض للبيع",
+    allFilter: "الكل",
+    noCollectionsFound: "لم يتم العثور على مجموعات",
+    withdrawToStars: "Telegram Stars ⭐",
+    withdrawToTon: "TON 🔷",
+    withdrawStarsLabel: "أين تريد سحب النجوم؟",
+    withdrawInputStarsPlaceholder: "مثال: @username",
+    withdrawInputTonPlaceholder: "عنوان محفظة TON الخاصة بك",
+    balanceStarsLabel: "نجوم",
+    balanceTonLabel: "TON",
+    bonusLabel: "مكافأة الاسترداد النقدي",
+    withdrawPopupBtn: "سحب الأموال",
+    emptyInventoryTitle: "المخزون فارغ",
+    emptyInventorySub: "ليس لديك أي هدايا مضافة بعد.",
+    depositInventoryBtn: "إيداع هدية في المخزون",
+
+    // Verification details
+    verifyStatusTitle: "عملية التحقق من الهدية",
+    vStep1Text: "تهيئة الاتصال بخادم Telegram...",
+    vStep2Text: "التحقق من الهدايا الواردة لـ @metobank...",
+    vStep3Text: "البحث عن الهدية المرسلة في سجل الحساب...",
+    verifyErrTitle: "الهدية غير موجودة",
+    verifyErrSub: "لم يتم العثور على الهدية في حساب @metobank. عادةً ما يستغرق نقل الهدايا عبر Telegram من بضع ثوانٍ إلى دقيقة. يرجى التأكد من إرسال الهدية لاسم المستخدم @metobank.",
+    verifyRetryBtn: "إعادة المحاولة للتحقق",
+
+    idLabel: "ID",
+    networkFeeLabel: "رسوم الشبكة",
+    marketFeeLabel: "رسوم السوق",
+    addToCart: "أضف إلى العربة",
+    anonymousNum: "أرقام تليجرام NFT المجهولة",
+    numTitle: "الأرقام",
+    numSearchPlaceholder: "البحث عن الأرقام...",
+    numCardSub: "رقم مجهول",
+    numNotFoundTitle: "لم يتم العثور على أرقام",
+    numNotFoundSub: "لم يتم العثور على أي تطابق لاستعلامك.",
+    applicationSubmittedTitle: "تم تقديم الطلب",
+    applicationSubmittedSub: "تم تقديم طلب السحب الخاص بك. يرجى الانتظار من 24 إلى 48 ساعة.",
+    doneBtn: "تم",
+    nextBtn: "التالي",
+    backBtn: "رجوع",
+
+    wdBalLabel: "الرصيد",
+    wdCurrencyLabel: "اختر عملة السحب:",
+    wdStarsTargetLabel: "أين تريد سحب النجوم؟",
+    wdSelf: "لنفسي",
+    wdOther: "لشخص آخر",
+    wdOtherUsernamePlaceholder: "اسم المستخدم للمستلم @username",
+    wdAmountPlaceholder: "أدخل المبلغ",
+    wdCancelBtn: "إلغاء",
+    wdSubmitBtn: "سحب",
+
+    verificationSuccessTitle: "تم التحقق بنجاح",
+    verifyErrHeader: "خطأ في التحقق",
+    verifyErrSystemNotConfigured: "نظام التحقق غير مهيأ. يرجى الاتصال بالمسؤول لتهيئة الجلسة عبر الأمر <code>python verify_gift.py --setup</code>.",
+    verifyErrNetwork: "خطأ في الشبكة",
+
+    toastGiftVerified: "تم التحقق من الهدية بنجاح! ✓",
+    toastGiftListed: "سيتم عرض هديتك للبيع قريبًا، يرجى الانتظار! ✓",
+    toastMinPriceTon: "الحد الأدنى للسعر هو 5 TON 🔷",
+    toastMinPriceStars: "الحد الأدنى للسعر هو 400 ⭐",
+    toastInvalidAmount: "أدخل مبلغًا صحيحًا",
+    toastInsufficientFunds: "الرصيد غير كافٍ",
+    toastConnectWallet: "قم بتوصيل المحفظة أولاً 🔷",
+    bankBtn: "الدعم"
+  },
+  zh: {
+    market: "市场",
+    numbers: "号码",
+    inventory: "库存",
+    profile: "个人资料",
+    wallet: "钱包",
+    balance: "余额",
+    deposit: "充值",
+    withdraw: "提现",
+    address: "地址",
+    stars: "星星",
+    ton: "TON",
+    marketTitle: "MetoMarket",
+    marketSub: "Telegram NFT · 礼品与系列",
+    searchPlaceholder: "按 ID 或名称搜索...",
+    searchFragPlaceholder: "在 Fragment 上搜索系列...",
+    loadingSync: "正在尝试与 Fragment 同步实时数据...",
+    cartEmpty: "购物车为空",
+    cartTitle: "购物车",
+    checkout: "结账",
+    paymentTitle: "选择支付方式",
+    payStars: "Telegram 星星",
+    payTon: "TON",
+    price: "价格",
+    model: "模型",
+    backdrop: "背景",
+    symbol: "符号",
+    buyBtn: "立即购买",
+    sellTitle: "存入库存",
+    sellStep1: "步骤 1. 打开礼品",
+    sellStep1Desc: "在 Telegram 应用程序中打开您的礼品（设置中的礼品部分）。",
+    sellStep2: "步骤 2. 传给机器人",
+    sellStep2Desc: "将选定的礼品传给用户名 <strong style=\"color:var(--text); font-weight:700;\">@metobank</strong>。<br/><br/>传输后，单击“下一步”指定价格。",
+    sellStep3: "步骤 3. 价格与货币",
+    sellStep3Desc: "指定所需的销售价格：",
+    sellStep3MethodLabel: "销售时的收款方式：",
+    sellStep4: "步骤 4. 确认",
+    sellStep4Desc: "请确保：",
+    sellStep4Bullet1: "您已将礼品发给机器人 <strong style=\"color:var(--text)\">@metobank</strong>。",
+    sellStep4Bullet2: "设定价格： ",
+    sellMethodStars: "Telegram 星星",
+    sellMethodTon: "加密货币 TON",
+    verificationSuccess: "礼品验证成功！ ✓",
+    verificationPending: "等待您发送礼品...",
+    verifyBtn: "我已发送，检查",
+    minPriceTip: "最低限度：",
+    usernamePlaceholder: "例如: @durov",
+    withdrawTitle: "提现资金",
+    withdrawAddress: "提现到：",
+    withdrawAmount: "提现金额：",
+    withdrawConfirm: "申请提现",
+    toastCopied: "地址已复制 ✓",
+    toastCartAdded: "已添加到购物车 ✓",
+    toastPayConfirm: "正在等待钱包中的交易确认...",
+    toastPaySuccess: "交易已广播！ ✓",
+    toastCancel: "交易被用户取消 ❌",
+    toastError: "发送交易时出错 ❌",
+    toastWithdrawSuccess: "请求已发送给管理员 ✓",
+    toastPaymentSuccess: "支付成功 ✓",
+
+    // Additional UI items
+    langSheetTitle: "选择语言 / Select Language",
+    closeBtn: "关闭",
+    anyPrice: "任意",
+    loadMore: "加载更多",
+    collectionLabel: "系列",
+    modelLabel: "模型",
+    backdropLabel: "背景",
+    allLabel: "所有",
+    daysWithUs: "入驻天数",
+    openInventoryBtn: "🎒 打开库存",
+    fragmentLiveTitle: "Fragment 实时 market",
+    fragmentLiveSub: "官方实时 TON 拍卖",
+    onSaleFilter: "出售中",
+    allFilter: "所有",
+    noCollectionsFound: "未找到系列",
+    withdrawToStars: "Telegram 星星 ⭐",
+    withdrawToTon: "TON 🔷",
+    withdrawStarsLabel: "提取星星到哪里？",
+    withdrawInputStarsPlaceholder: "例如: @username",
+    withdrawInputTonPlaceholder: "您的 TON 钱包地址",
+    balanceStarsLabel: "星星",
+    balanceTonLabel: "TON",
+    bonusLabel: "返现红利",
+    withdrawPopupBtn: "提取资金",
+    emptyInventoryTitle: "库存为空",
+    emptyInventorySub: "您还没有添加任何礼品。",
+    depositInventoryBtn: "存入库存",
+
+    // Verification details
+    verifyStatusTitle: "礼品验证流程",
+    vStep1Text: "初始化与 Telegram 服务器的连接...",
+    vStep2Text: "检查 @metobank 的未处理礼品...",
+    vStep3Text: "在账户历史中搜索已发送的礼品...",
+    verifyErrTitle: "未找到礼品",
+    verifyErrSub: "未在账户 @metobank 找到礼品。通过 Telegram 发送礼品通常需要几秒到一分钟。请确保您确实将礼品发给了用户名 @metobank。",
+    verifyRetryBtn: "重试验证",
+
+    idLabel: "ID",
+    networkFeeLabel: "网络费用",
+    marketFeeLabel: "市场服务费",
+    addToCart: "加入购物车",
+    anonymousNum: "匿名 Telegram NFT 号码",
+    numTitle: "号码",
+    numSearchPlaceholder: "搜索号码...",
+    numCardSub: "匿名号码",
+    numNotFoundTitle: "未找到号码",
+    numNotFoundSub: "没有找到符合您查询条件的内容。",
+    applicationSubmittedTitle: "申请已提交",
+    applicationSubmittedSub: "您的提款申请已提交。请等待 24 到 48 小时。",
+    doneBtn: "完成",
+    nextBtn: "下一步",
+    backBtn: "返回",
+
+    wdBalLabel: "余额",
+    wdCurrencyLabel: "选择提现货币：",
+    wdStarsTargetLabel: "提取星星到哪里？",
+    wdSelf: "给自己",
+    wdOther: "给他人",
+    wdOtherUsernamePlaceholder: "接收者的 @username",
+    wdAmountPlaceholder: "输入金额",
+    wdCancelBtn: "关闭",
+    wdSubmitBtn: "提现",
+
+    verificationSuccessTitle: "成功验证",
+    verifyErrHeader: "验证错误",
+    verifyErrSystemNotConfigured: "验证系统未配置。请联系管理员通过命令 <code>python verify_gift.py --setup</code> 初始化会话。",
+    verifyErrNetwork: "网络错误",
+
+    toastGiftVerified: "礼品验证成功！ ✓",
+    toastGiftListed: "您的礼品很快就会上市销售，请稍候！ ✓",
+    toastMinPriceTon: "最低价格为 5 TON 🔷",
+    toastMinPriceStars: "最低价格为 400 ⭐",
+    toastInvalidAmount: "请输入正确的金额",
+    toastInsufficientFunds: "余额不足",
+    toastConnectWallet: "请先连接钱包 🔷",
+    bankBtn: "客服支持"
+  }
+};
+
+let currentLang = 'ru';
+
+function t(key) {
+  return TRANSLATIONS[currentLang]?.[key] || TRANSLATIONS['ru']?.[key] || key;
+}
+
+function updateUILanguage() {
+  // Update HTML text direction for RTL (Arabic) bank
+  document.body.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+  if (currentLang === 'ar') {
+    document.body.classList.add('rtl-layout');
+  } else {
+    document.body.classList.remove('rtl-layout');
+  }
+
+  // Navigation
+  const mSpan = document.querySelector('#nav-market span');
+  if (mSpan) mSpan.textContent = t('market');
+  const nSpan = document.querySelector('#nav-numbers span');
+  if (nSpan) nSpan.textContent = t('numbers');
+  const iSpan = document.querySelector('#nav-inventory span');
+  if (iSpan) iSpan.textContent = t('inventory');
+  const pSpan = document.querySelector('#nav-profile span');
+  if (pSpan) pSpan.textContent = t('profile');
+
+  // Headers & Titles
+  const mTitle = document.querySelector('.market-title');
+  if (mTitle) mTitle.textContent = t('marketTitle');
+  const mSub = document.querySelector('.market-sub');
+  if (mSub) mSub.textContent = t('marketSub');
+
+  // Search Placeholders
+  const searchInput = document.getElementById('srch');
+  if (searchInput) searchInput.placeholder = t('searchPlaceholder');
+  const fragSearchInput = document.getElementById('fragSearchInput');
+  if (fragSearchInput) fragSearchInput.placeholder = t('searchFragPlaceholder');
+
+  // Update language pill text
+  const langText = document.getElementById('headerLangText');
+  if (langText) {
+    langText.textContent = currentLang.toUpperCase();
+  }
+
+  // Wallet buttons text (keep SVGs)
+  const wBtnText = document.getElementById('headerWalletBtn');
+  if (wBtnText && !tonConnectUI.connected) {
+    wBtnText.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 14a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" fill="currentColor"/><path d="M22 10V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v3"/></svg>
+      ${t('wallet')}
+    `;
+  }
+  const addrChip = document.querySelector('.addr-chip');
+  if (addrChip && !tonConnectUI.connected) {
+    addrChip.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      ${t('wallet')}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    `;
+  }
+
+  // Profile Labels
+  const balanceLabels = document.querySelectorAll('.stat-l');
+  if (balanceLabels.length >= 3) {
+    // TON label
+    balanceLabels[0].innerHTML = `<svg viewBox="0 0 24 24" fill="none" class="ton-svg-icon" style="width:12px; height:12px;"><path d="M12 3L3 10L12 21L21 10L12 3Z" fill="url(#tonGrad2)" stroke="#0098ea" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 3V21M3 10H21M12 3L8 10L12 21L16 10L12 3Z" stroke="#0098ea" stroke-width="1" stroke-linejoin="round" opacity="0.7"/><defs><linearGradient id="tonGrad2" x1="12" y1="3" x2="12" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#00c6ff"/><stop offset="1" stop-color="#0072ff"/></linearGradient></defs></svg> ${t('balanceTonLabel')}`;
+    // Stars label
+    balanceLabels[1].innerHTML = `<svg viewBox="0 0 24 24" fill="none" class="stars-svg-icon" style="width:12px; height:12px;"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" fill="url(#starGrad2)" stroke="#ffb300" stroke-width="1.5" stroke-linejoin="round"/><defs><linearGradient id="starGrad2" x1="12" y1="2" x2="12" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#ffe082"/><stop offset="1" stop-color="#ffb300"/></linearGradient></defs></svg> ${t('balanceStarsLabel')}`;
+    // Days label
+    balanceLabels[2].textContent = t('daysWithUs');
+  }
+
+  const withdrawPopupBtn = document.querySelector('.b-settings + div + div button span');
+  const profMainWdBtn = document.querySelector('#tab-profile button span');
+  if (profMainWdBtn) profMainWdBtn.textContent = t('withdrawPopupBtn');
+
+  const cbLabel = document.querySelector('.cb-label');
+  if (cbLabel) cbLabel.textContent = t('bonusLabel');
+
+  const openInvBtn = document.querySelector('#tab-profile .action-btn.ghost');
+  if (openInvBtn) openInvBtn.innerHTML = t('openInventoryBtn');
+
+  // Empty Inventory
+  const emptyInvTitle = document.querySelector('#tab-inventory h3');
+  if (emptyInvTitle) emptyInvTitle.textContent = t('emptyInventoryTitle');
+  const emptyInvSub = document.querySelector('#tab-inventory p');
+  if (emptyInvSub) emptyInvSub.textContent = t('emptyInventorySub');
+  const depInvBtn = document.querySelector('#tab-inventory .action-btn.blue');
+  if (depInvBtn) depInvBtn.textContent = t('depositInventoryBtn');
+
+  // Sheet Titles and Steps
+  const depTitle = document.querySelector('#depositSheet h3');
+  if (depTitle) depTitle.textContent = t('sellTitle');
+
+  const dStep1Title = document.getElementById('depStep1Title');
+  if (dStep1Title) dStep1Title.textContent = t('sellStep1');
+  const dStep1Desc = document.getElementById('depStep1Desc');
+  if (dStep1Desc) dStep1Desc.textContent = t('sellStep1Desc');
+
+  const dStep2Title = document.getElementById('depStep2Title');
+  if (dStep2Title) dStep2Title.textContent = t('sellStep2');
+  const dStep2Desc = document.getElementById('depStep2Desc');
+  if (dStep2Desc) dStep2Desc.innerHTML = t('sellStep2Desc');
+
+  const dStep3Title = document.getElementById('depStep3Title');
+  if (dStep3Title) dStep3Title.textContent = t('sellStep3');
+  const dStep3Desc = document.getElementById('depStep3Desc');
+  if (dStep3Desc) dStep3Desc.textContent = t('sellStep3Desc');
+  const dStep3MethodLabel = document.getElementById('depStep3MethodLabel');
+  if (dStep3MethodLabel) dStep3MethodLabel.textContent = t('sellStep3MethodLabel');
+
+  const dStep4Title = document.getElementById('depStep4Title');
+  if (dStep4Title) dStep4Title.textContent = t('sellStep4');
+  const dStep4Desc = document.getElementById('depStep4Desc');
+  if (dStep4Desc) dStep4Desc.textContent = t('sellStep4Desc');
+  const dStep4Bullet1 = document.getElementById('depStep4Bullet1');
+  if (dStep4Bullet1) dStep4Bullet1.innerHTML = t('sellStep4Bullet1');
+  const dStep4Bullet2 = document.getElementById('depStep4Bullet2');
+  if (dStep4Bullet2) dStep4Bullet2.innerHTML = `${t('sellStep4Bullet2')}<strong id="confirmPriceText" style="color:var(--gold)">...</strong>`;
+
+  // Sell Methods
+  const sellMethodLabels = document.querySelectorAll('input[name="sellMethod"] + span');
+  if (sellMethodLabels.length >= 2) {
+    sellMethodLabels[0].textContent = t('sellMethodTon');
+    sellMethodLabels[1].textContent = t('sellMethodStars');
+  }
+
+  // Buttons next/back
+  const blueBtns = document.querySelectorAll('.dep-step .action-btn.blue');
+  blueBtns.forEach(btn => {
+    const text = btn.textContent.trim();
+    if (text === 'Далее' || text === 'Next' || text === 'التالي' || text === '下一步') {
+      btn.textContent = t('nextBtn');
+    }
+  });
+  const ghostBtns = document.querySelectorAll('.dep-step .action-btn.ghost');
+  ghostBtns.forEach(btn => {
+    const text = btn.textContent.trim();
+    if (text === 'Назад' || text === 'Back' || text === 'رجوع' || text === '返回') {
+      btn.textContent = t('backBtn');
+    }
+  });
+
+  // Cart
+  const cartTitleText = document.querySelector('#cartSheet h3');
+  if (cartTitleText) cartTitleText.textContent = t('cartTitle');
+  const checkoutBtn = document.getElementById('checkoutBtn');
+  if (checkoutBtn) checkoutBtn.textContent = t('checkout');
+
+  // Payment method
+  const payTitle = document.querySelector('#paySheet h3');
+  if (payTitle) payTitle.textContent = t('paymentTitle');
+  const payStarsBtn = document.querySelector('#payStarsBtn');
+  if (payStarsBtn) payStarsBtn.innerHTML = `⭐ ${t('payStars')}`;
+  const payTonBtn = document.querySelector('#payTonBtn');
+  if (payTonBtn) payTonBtn.innerHTML = `🔷 ${t('payTon')}`;
+
+  // Withdraw
+  const wdTitle = document.getElementById('wdTitle');
+  if (wdTitle) wdTitle.textContent = t('withdrawTitle');
+  const wdBalLabel = document.getElementById('wdBalLabel');
+  if (wdBalLabel) wdBalLabel.textContent = t('wdBalLabel');
+  const wdCurrencyLabel = document.getElementById('wdCurrencyLabel');
+  if (wdCurrencyLabel) wdCurrencyLabel.textContent = t('wdCurrencyLabel');
+  const wdStarsTargetLabel = document.getElementById('wdStarsTargetLabel');
+  if (wdStarsTargetLabel) wdStarsTargetLabel.textContent = t('wdStarsTargetLabel');
+  const wdBtnSelf = document.getElementById('wdBtnSelf');
+  if (wdBtnSelf) wdBtnSelf.textContent = t('wdSelf');
+  const wdBtnOther = document.getElementById('wdBtnOther');
+  if (wdBtnOther) wdBtnOther.textContent = t('wdOther');
+  const wdOtherUsername = document.getElementById('wdOtherUsername');
+  if (wdOtherUsername) wdOtherUsername.placeholder = t('wdOtherUsernamePlaceholder');
+  const wdAmountLabel = document.getElementById('wdAmountLabel');
+  if (wdAmountLabel) wdAmountLabel.textContent = t('withdrawAmount');
+  const wdAmountInput = document.getElementById('wdAmountInput');
+  if (wdAmountInput) wdAmountInput.placeholder = t('wdAmountPlaceholder');
+
+  const wdCancelBtn = document.getElementById('wdCancelBtn');
+  if (wdCancelBtn) wdCancelBtn.textContent = t('wdCancelBtn');
+  const wdSubmitBtn = document.getElementById('wdSubmitBtn');
+  if (wdSubmitBtn) wdSubmitBtn.textContent = t('wdSubmitBtn');
+
+  const withdrawRadioText = document.querySelectorAll('input[name="wdCurrency"] + span');
+  if (withdrawRadioText.length >= 2) {
+    withdrawRadioText[0].textContent = t('withdrawToTon');
+    withdrawRadioText[1].textContent = t('withdrawToStars');
+  }
+
+  // Withdraw modal details
+  const wdStep2Title = document.querySelector('#wdStep2 h3');
+  if (wdStep2Title) wdStep2Title.textContent = t('applicationSubmittedTitle');
+  const wdStep2Sub = document.querySelector('#wdStep2 p');
+  if (wdStep2Sub) wdStep2Sub.innerHTML = t('applicationSubmittedSub');
+  const wdStep2DoneBtn = document.querySelector('#wdStep2 button');
+  if (wdStep2DoneBtn) wdStep2DoneBtn.textContent = t('doneBtn');
+
+  // Verification UI labels inside verifyStatusBox
+  const verifyTitleText = document.getElementById('verifyTitle');
+  if (verifyTitleText) verifyTitleText.textContent = t('verifyStatusTitle');
+  const vStep1Text = document.querySelector('#vStep1 .v-text');
+  if (vStep1Text) vStep1Text.textContent = t('vStep1Text');
+  const vStep2Text = document.querySelector('#vStep2 .v-text');
+  if (vStep2Text) vStep2Text.textContent = t('vStep2Text');
+  const vStep3Text = document.querySelector('#vStep3 .v-text');
+  if (vStep3Text) vStep3Text.textContent = t('vStep3Text');
+
+  const depositSubmitBtn = document.getElementById('depositSubmitBtn');
+  if (depositSubmitBtn) depositSubmitBtn.textContent = t('verifyBtn');
+
+  const verifyErrTitleText = document.querySelector('#verifyErrorCard div div');
+  if (verifyErrTitleText) verifyErrTitleText.innerHTML = `<span>⚠️</span> ${t('verifyErrTitle')}`;
+  const verifyErrSubText = document.querySelector('#verifyErrorCard div div:nth-child(2)');
+  if (verifyErrSubText) verifyErrSubText.textContent = t('verifyErrSub');
+  const verifyRetryBtn = document.querySelector('#verifyErrorCard button');
+  if (verifyRetryBtn) verifyRetryBtn.textContent = t('verifyRetryBtn');
+
+  // Fragment live section
+  const fragTitleText = document.querySelector('.frag-title');
+  if (fragTitleText) fragTitleText.textContent = t('fragmentLiveTitle');
+  const fragSubText = document.querySelector('.frag-sub');
+  if (fragSubText) fragSubText.textContent = t('fragmentLiveSub');
+  const fragBtnSale = document.getElementById('fragBtnSale');
+  if (fragBtnSale) fragBtnSale.textContent = t('onSaleFilter');
+  const fragBtnAll = document.getElementById('fragBtnAll');
+  if (fragBtnAll) fragBtnAll.textContent = t('allFilter');
+  const fragEmptyText = document.querySelector('#fragEmpty div');
+  if (fragEmptyText) fragEmptyText.textContent = t('noCollectionsFound');
+
+  // Number Tab titles
+  const numTabTitle = document.querySelector('#tab-numbers .market-title');
+  if (numTabTitle) numTabTitle.textContent = t('numTitle');
+  const numSearch = document.getElementById('numSrch');
+  if (numSearch) numSearch.placeholder = t('numSearchPlaceholder');
+  const numNotFoundTitleText = document.querySelector('#tab-numbers .empty-market h3');
+  if (numNotFoundTitleText) numNotFoundTitleText.textContent = t('numNotFoundTitle');
+  const numNotFoundSubText = document.querySelector('#tab-numbers .empty-market p');
+  if (numNotFoundSubText) numNotFoundSubText.textContent = t('numNotFoundSub');
+
+  // Detail sheets
+  const mLabel = document.querySelector('#nftSheet .det-row:nth-child(2) .det-l');
+  if (mLabel) mLabel.textContent = t('model');
+  const bLabel = document.querySelector('#nftSheet .det-row:nth-child(3) .det-l');
+  if (bLabel) bLabel.textContent = t('backdrop');
+  const sLabel = document.querySelector('#nftSheet .det-row:nth-child(4) .det-l');
+  if (sLabel) sLabel.textContent = t('symbol');
+  const pLabel = document.querySelector('#nftSheet .det-row:nth-child(5) .det-l');
+  if (pLabel) pLabel.textContent = t('price');
+  const netLabel = document.querySelector('#nftSheet .det-row:nth-child(6) .det-l');
+  if (netLabel) netLabel.textContent = t('networkFeeLabel');
+  const mktLabel = document.querySelector('#nftSheet .det-row:nth-child(7) .det-l');
+  if (mktLabel) mktLabel.textContent = t('marketFeeLabel');
+
+  const addCartBtn = document.querySelector('#nftSheet .action-btn.blue');
+  if (addCartBtn) addCartBtn.textContent = t('addToCart');
+  const closeBtnText = document.querySelector('#nftSheet .action-btn.ghost');
+  if (closeBtnText) closeBtnText.textContent = t('closeBtn');
+
+  // Language sheet details
+  const langSheetTitle = document.getElementById('langSheetTitle');
+  if (langSheetTitle) langSheetTitle.textContent = t('langSheetTitle');
+  const langSheetCloseBtn = document.getElementById('langSheetCloseBtn');
+  if (langSheetCloseBtn) langSheetCloseBtn.textContent = t('closeBtn');
+
+  const bankBtn = document.getElementById('profileBankBtn');
+  if (bankBtn) bankBtn.innerHTML = `💬 ${t('bankBtn')}`;
+
+  // Re-render
+  renderLots();
+}
+
+function changeLang(lang) {
+  currentLang = lang;
+  localStorage.setItem('selected_language', lang);
+  updateUILanguage();
+  closeSheet('langSheet');
+
+  let alertMsg = 'Language changed ✓';
+  if (lang === 'ru') alertMsg = 'Язык изменен ✓';
+  else if (lang === 'ar') alertMsg = 'تم تغيير اللغة ✓';
+  else if (lang === 'zh') alertMsg = '语言已更改 ✓';
+  toast(alertMsg);
+}
+
+// Инициализация при загрузке
+function initApp() {
+  // Determine initial language
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    const langParam = urlParams.get('lang');
+    if (langParam && ['ru', 'en', 'ar', 'zh'].includes(langParam)) {
+      currentLang = langParam;
+    } else {
+      const stored = localStorage.getItem('selected_language');
+      if (stored && ['ru', 'en', 'ar', 'zh'].includes(stored)) {
+        currentLang = stored;
+      } else {
+        const tgLang = window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code;
+        if (tgLang) {
+          if (tgLang.startsWith('ar')) currentLang = 'ar';
+          else if (tgLang.startsWith('zh')) currentLang = 'zh';
+          else if (tgLang.startsWith('ru') || tgLang.startsWith('be') || tgLang.startsWith('uk')) currentLang = 'ru';
+          else currentLang = 'en';
+        }
+      }
+    }
+  } catch (e) {
+    console.warn("Language detection failed, defaulting to 'ru'.");
+  }
+
+  // Update UI Language
+  updateUILanguage();
+  populateFilters();
+  genNumbers();
+  renderNumbers();
+  loadAllFromFragment(); // реальный фетч с Fragment
+
+  // Set initial currency symbol SVG
+  const initialCurrencyBadge = document.getElementById('depositPriceCurrency');
+  if (initialCurrencyBadge) initialCurrencyBadge.innerHTML = TON_ICON;
+
+  // Update deposit input currency symbol dynamically
+  document.querySelectorAll('input[name="sellMethod"]').forEach(radio => {
+    radio.addEventListener('change', (e) => {
+      const isTon = e.target.value === 'ton';
+      const placeholder = isTon ? 'Например: 5' : 'Например: 500';
+      const currencyBadge = document.getElementById('depositPriceCurrency');
+      const priceInput = document.getElementById('depositPriceInput');
+      if (currencyBadge) currencyBadge.innerHTML = isTon ? TON_ICON : STAR_ICON;
+      if (priceInput) priceInput.placeholder = placeholder;
+    });
+  });
+
+  // Сообщаем Telegram WebApp, что приложение готово и должно раскрыться на весь экран
+  if (window.Telegram && window.Telegram.WebApp) {
+    window.Telegram.WebApp.ready();
+    window.Telegram.WebApp.expand();
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}
+
+function openSheet(id) {
+  document.getElementById(id).classList.add('on');
+  if (id === 'depositSheet') {
+    resetDepositWizard();
+  }
+}
+function closeSheet(id) { document.getElementById(id).classList.remove('on'); }
+
+let currentDetailItem = null;
+
+function openNFT(lot) {
+  const isTon = lot.currency !== 'stars';
+  const price = isTon ? (lot.priceTon || lot.price) : (lot.priceStars || lot.price);
+  const shortId = lot.giftNum || lot.id;
+  currentDetailItem = { label: `${lot.col} #${shortId}`, price, currency: lot.currency || 'ton' };
+  const detImg = document.getElementById('detImg');
+  const nftImg = `/gifts_media/${lot.slug}.webp`;
+  const localUrl = `/gifts_media/${lot.slug}.webp`;
+  const fallbackUrl = `/gifts_media/${lot.slug}.webp`;
+
+  detImg.innerHTML = `
+    <img src="${nftImg}" alt="${lot.col}"
+         onerror="this.onerror=null; this.src='${localUrl}'; this.classList.add('fallback-img'); this.onerror=function(){this.src='${fallbackUrl}'; this.onerror=null;};" />
+  `;
+  document.getElementById('detName').textContent = lot.col;
+  document.getElementById('detId').textContent = '#' + shortId;
+  document.getElementById('detModel').textContent = lot.model.name;
+  document.getElementById('detBackdrop').textContent = lot.backdrop.name;
+  document.getElementById('detSymbol').textContent = lot.symbol.name;
+  const priceFormatted = price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+  const detPriceEl = document.getElementById('detPrice');
+  if (isTon) {
+    // Fragment — цена в TON
+    detPriceEl.style.color = 'var(--ton)';
+    detPriceEl.innerHTML = `${TON_ICON} <span style="font-weight:700;">${priceFormatted} TON</span>`;
+  } else {
+    // TG Market — цена в Stars
+    detPriceEl.style.color = '#f5a623';
+    detPriceEl.innerHTML = `${STAR_ICON} <span style="font-weight:700;">${priceFormatted} Stars</span>`;
+  }
+  openSheet('nftSheet');
+}
+
+function openNum(val, price) {
+  currentDetailItem = { label: `Номер ${val}`, price: parseFloat(price) };
+  document.getElementById('numVal').textContent = val;
+  document.getElementById('numPrice').textContent = price + ' TON';
+
+  // Localize labels in numSheet
+  const pLabel = document.querySelector('#numSheet .det-row .det-l');
+  if (pLabel) pLabel.textContent = t('price');
+  const numSub = document.querySelector('#numSheet p');
+  if (numSub) numSub.textContent = t('anonymousNum');
+  const buyBtn = document.querySelector('#numSheet .action-btn.blue');
+  if (buyBtn) buyBtn.textContent = t('buyBtn');
+  const closeBtn = document.querySelector('#numSheet .action-btn.ghost');
+  if (closeBtn) closeBtn.textContent = t('closeBtn');
+
+  openSheet('numSheet');
+}
+
+let cartCount = 0, cartList = [];
+function addCartItem(label, price, currency) {
+  currency = currency || 'ton';
+  cartCount++;
+  cartList.push({label, price, currency});
+  document.getElementById('cartBadge').textContent = cartCount;
+  document.getElementById('cartBody').innerHTML = cartList.map(i => {
+    const formatted = (i.price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+    const isTon = i.currency === 'ton';
+    const priceHtml = isTon
+      ? `<span style="color:var(--ton);font-weight:700;font-size:13px;">${TON_ICON}${formatted} TON</span>`
+      : `<span style="color:#f5a623;font-weight:700;font-size:13px;">${STAR_ICON}${formatted} Stars</span>`;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:13px;flex:1;margin-right:8px;">${i.label}</span>
+      ${priceHtml}
+    </div>`;
+  }).join('');
+  document.getElementById('checkoutBtn').style.display = 'block';
+  toast('Добавлено в корзину');
+}
+function addCart() {
+  if (currentDetailItem) {
+    addCartItem(currentDetailItem.label, currentDetailItem.price, currentDetailItem.currency || 'ton');
+  } else {
+    addCartItem('NFT Подарок', 5, 'ton');
+  }
+}
+
+function connectWallet(name) {
+  closeSheet('walletSheet');
+  toast(`Подключение ${name}…`);
+  setTimeout(() => toast(`${name} подключён ✓`), 1500);
+}
+
+function handleHeaderWalletClick() {
+  tonConnectUI.openModal();
+}
+
+async function fetchWalletBalance(address) {
+  try {
+    const res = await fetch(`https://tonapi.io/v2/accounts/${address}`);
+    if (!res.ok) throw new Error('API error');
+    const data = await res.json();
+    if (data && data.balance !== undefined) {
+      const balanceTon = (parseFloat(data.balance) / 1000000000).toFixed(2);
+      document.getElementById('balanceTon').textContent = balanceTon;
+      const wdBalTon = document.getElementById('wdBalTon');
+      if (wdBalTon) wdBalTon.textContent = balanceTon;
+    }
+  } catch (e) {
+    console.error('Failed to fetch wallet balance:', e);
+  }
+}
+
+function getCartTotals() {
+  let totalTon = 0, totalStars = 0;
+  cartList.forEach(item => {
+    const p = parseFloat(item.price);
+    if (item.currency === 'stars') {
+      totalStars += p;
+      totalTon += Math.round((p / 119) * 100) / 100;
+    } else {
+      totalTon += p;
+      totalStars += Math.round(p * 119);
+    }
+  });
+  return { totalTon, totalStars };
+}
+
+function openPaySheet() {
+  closeSheet('cartSheet');
+  const { totalTon, totalStars } = getCartTotals();
+  const starsF = totalStars.toLocaleString('ru');
+  const tonF = totalTon.toFixed(2);
+  const info = document.getElementById('payTotalInfo');
+  if (info) {
+    info.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>${t('cartTitle')} (${cartList.length})</span></div>` +
+      `<div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="color:var(--text);font-weight:700;">${t('payStars')}:</span>
+        <span style="color:#f5a623;font-weight:700;">⭐ ${starsF} Stars</span>
+      </div>` +
+      `<div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="color:var(--text);font-weight:700;">${t('payTon')}:</span>
+        <span style="color:var(--ton);font-weight:700;">🔷 ${tonF} TON</span>
+      </div>`;
+  }
+  const starsBtn = document.getElementById('payStarsBtn');
+  if (starsBtn) starsBtn.innerHTML = `⭐ ${t('payStars')} — ${starsF} Stars`;
+  const tonBtn = document.getElementById('payTonBtn');
+  if (tonBtn) tonBtn.innerHTML = `🔷 ${t('payTon')} — ${tonF} TON`;
+  openSheet('paySheet');
+}
+
+function sendOrderNotification(method, items, total) {
+  const userIdentifier = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user)
+    ? ('@' + (window.Telegram.WebApp.initDataUnsafe.user.username || window.Telegram.WebApp.initDataUnsafe.user.id))
+    : 'UnknownUser';
+  const itemsList = items.map(i => `  • ${i.label} — ${i.price} ${i.currency === 'stars' ? 'Stars' : 'TON'}`).join('\n');
+  fetch('/api/order', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: userIdentifier,
+      method: method,
+      total: total,
+      items: itemsList
+    })
+  }).catch(console.error);
+}
+
+async function pay(method) {
+  closeSheet('paySheet');
+  const { totalTon, totalStars } = getCartTotals();
+  const savedCart = [...cartList];
+
+  if (method === 'TON') {
+    if (!tonConnectUI.connected) {
+      toast(t('toastConnectWallet') || 'Сначала подключите кошелёк 🔷');
+      tonConnectUI.openModal();
+      return;
+    }
+
+    if (totalTon <= 0) {
+      toast(t('toastError') || 'Ошибка: пустая корзина');
+      return;
+    }
+
+    const nanoTons = Math.floor(totalTon * 1000000000).toString();
+    const merchantAddress = "EQAWzEKcdnykvXfUNouqdS62tvrp32bCxuKS6eQrS6ISgcLo";
+
+    const transaction = {
+      validUntil: Math.floor(Date.now() / 1000) + 120,
+      messages: [
+        {
+          address: merchantAddress,
+          amount: nanoTons,
+        }
+      ]
+    };
+
+    try {
+      toast(t('toastPayConfirm'));
+      const result = await tonConnectUI.sendTransaction(transaction);
+      console.log('Transaction success:', result);
+      toast(t('toastPaySuccess'));
+      sendOrderNotification('TON', savedCart, totalTon + ' TON');
+
+      cartCount = 0;
+      cartList = [];
+      document.getElementById('cartBadge').textContent = cartCount;
+      document.getElementById('cartBody').innerHTML = t('cartEmpty');
+      document.getElementById('checkoutBtn').style.display = 'none';
+
+    } catch (e) {
+      console.error('Transaction error:', e);
+      if (e.message && (e.message.includes('User rejects') || e.message.includes('Interrupted'))) {
+        toast(t('toastCancel'));
+      } else {
+        toast(t('toastError'));
+      }
+    }
+
+  } else {
+    // Stars payment
+    if (totalStars <= 0) {
+      toast(t('toastError') || 'Ошибка: пустая корзина');
+      return;
+    }
+
+    const balanceStarsEl = document.getElementById('balanceStars');
+    const userStars = parseInt(balanceStarsEl ? balanceStarsEl.textContent.replace(/\s/g, '') : '0');
+
+    if (userStars < totalStars) {
+      toast(t('toastInsufficientFunds'));
+      return;
+    }
+
+    toast(`⭐ ${t('payStars')}… ${totalStars.toLocaleString('ru')} Stars`);
+    sendOrderNotification('Stars', savedCart, totalStars + ' Stars');
+
+    setTimeout(() => {
+      if (balanceStarsEl) {
+        const newBalance = userStars - totalStars;
+        balanceStarsEl.textContent = newBalance.toLocaleString('ru');
+        const wdBalStars = document.getElementById('wdBalStars');
+        if (wdBalStars) wdBalStars.textContent = balanceStarsEl.textContent;
+      }
+      toast(t('toastPaymentSuccess') || 'Оплата прошла успешно ✓');
+      cartCount = 0;
+      cartList = [];
+      document.getElementById('cartBadge').textContent = cartCount;
+      document.getElementById('cartBody').innerHTML = t('cartEmpty');
+      document.getElementById('checkoutBtn').style.display = 'none';
+    }, 2000);
+  }
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function openLightbox() {
+  const detImgEl = document.querySelector('#detImg img');
+  if (!detImgEl) return;
+  const lb = document.getElementById('lightboxOverlay');
+  const lbImg = document.getElementById('lightboxImg');
+  lbImg.src = detImgEl.src;
+
+  // Apply fallback styling if source image has it
+  if (detImgEl.classList.contains('fallback-img')) {
+    lbImg.style.width = '70%';
+    lbImg.style.height = '70%';
+    lbImg.style.objectFit = 'contain';
+  } else {
+    lbImg.style.width = '90%';
+    lbImg.style.height = '90%';
+    lbImg.style.objectFit = 'cover';
+  }
+
+  lb.style.display = 'flex';
+  setTimeout(() => {
+    lb.style.opacity = '1';
+    lbImg.style.transform = 'scale(1)';
+  }, 20);
+}
+
+function closeLightbox() {
+  const lb = document.getElementById('lightboxOverlay');
+  const lbImg = document.getElementById('lightboxImg');
+  lb.style.opacity = '0';
+  lbImg.style.transform = 'scale(0.9)';
+  setTimeout(() => {
+    lb.style.display = 'none';
+  }, 250);
+}
+
+function toggleGrid() {}
+
+let myDepositId = localStorage.getItem('deposit_id');
+if (!myDepositId) {
+  myDepositId = Math.random().toString(36).substring(2, 10).toUpperCase();
+  localStorage.setItem('deposit_id', myDepositId);
+}
+const depIdEl = document.getElementById('depositIdDisplay');
+if(depIdEl) depIdEl.textContent = myDepositId;
+
+let userListedLots = [];
+let currentDepositStep = 1;
+
+function resetDepositWizard() {
+  currentDepositStep = 1;
+  document.querySelectorAll('.dep-step').forEach(el => el.classList.remove('active'));
+  document.getElementById('depStep1').classList.add('active');
+
+  document.querySelectorAll('.wizard-dot').forEach(el => el.classList.remove('active'));
+  const firstDot = document.querySelector('.wizard-progress .wizard-dot:nth-child(1)');
+  if (firstDot) firstDot.classList.add('active');
+
+  const priceInput = document.getElementById('depositPriceInput');
+  if (priceInput) priceInput.value = '';
+
+  // Reset verification UI
+  const info = document.getElementById('depStep4Info');
+  const actions = document.getElementById('wizardActionsStep4');
+  const box = document.getElementById('verifyStatusBox');
+  const errorCard = document.getElementById('verifyErrorCard');
+  if (info) info.style.display = 'block';
+  if (actions) actions.style.display = 'flex';
+  if (box) box.style.display = 'none';
+  if (errorCard) errorCard.style.display = 'none';
+}
+
+function changeDepositStep(dir) {
+  const targetStep = currentDepositStep + dir;
+  if (targetStep < 1 || targetStep > 4) return;
+
+  // Validation on Step 3 before moving to Step 4
+  if (currentDepositStep === 3 && dir === 1) {
+    const priceInput = document.getElementById('depositPriceInput').value;
+    const price = parseInt(priceInput);
+    const methodEl = document.querySelector('input[name="sellMethod"]:checked');
+    const isTon = methodEl && methodEl.value === 'ton';
+    if (isTon) {
+      if (isNaN(price) || price < 5) {
+        toast(t('toastMinPriceTon'));
+        return;
+      }
+    } else {
+      if (isNaN(price) || price < 400) {
+        toast(t('toastMinPriceStars'));
+        return;
+      }
+    }
+  }
+
+  // Populate Step 4 Confirmation
+  if (targetStep === 4) {
+    const priceInput = document.getElementById('depositPriceInput').value;
+    const methodEl = document.querySelector('input[name="sellMethod"]:checked');
+    const isTon = methodEl && methodEl.value === 'ton';
+    const method = isTon ? '🔷 TON' : '⭐ Stars';
+
+    const confirmIdEl = document.getElementById('confirmIdText');
+    if (confirmIdEl) confirmIdEl.textContent = myDepositId;
+    document.getElementById('confirmPriceText').textContent = priceInput + ' ' + method;
+  }
+
+  // Reset verification UI if moving back or out of Step 4
+  if (currentDepositStep === 4 && targetStep !== 4) {
+    const info = document.getElementById('depStep4Info');
+    const actions = document.getElementById('wizardActionsStep4');
+    const box = document.getElementById('verifyStatusBox');
+    const errorCard = document.getElementById('verifyErrorCard');
+    if (info) info.style.display = 'block';
+    if (actions) actions.style.display = 'flex';
+    if (box) box.style.display = 'none';
+    if (errorCard) errorCard.style.display = 'none';
+  }
+
+  // Switch Step Classes
+  document.querySelectorAll('.dep-step').forEach(el => el.classList.remove('active'));
+  document.getElementById('depStep' + targetStep).classList.add('active');
+
+  // Switch Progress Dots
+  document.querySelectorAll('.wizard-dot').forEach(el => el.classList.remove('active'));
+  const targetDot = document.querySelector(`.wizard-progress .wizard-dot:nth-child(${targetStep})`);
+  if (targetDot) targetDot.classList.add('active');
+
+  currentDepositStep = targetStep;
+}
+
+function renderUserInventory() {
+  const emptyState = document.getElementById('inventoryEmptyState');
+  const grid = document.getElementById('userInventoryGrid');
+
+  if (userListedLots.length === 0) {
+    if (emptyState) emptyState.style.display = 'flex';
+    if (grid) grid.style.display = 'none';
+    return;
+  }
+
+  if (emptyState) emptyState.style.display = 'none';
+  if (grid) {
+    grid.style.display = 'grid';
+    grid.innerHTML = userListedLots.map(lot => {
+      const imgUrl = `/gifts_media/${lot.slug}.webp`;
+      const localUrl = `/gifts_media/${lot.slug}.webp`;
+      const fallbackUrl = `/gifts_media/${lot.slug}.webp`;
+      return `
+        <div class="nft-card">
+          <div class="nft-thumb">
+            <img src="${imgUrl}" alt="${lot.col}" loading="lazy"
+                 onerror="this.onerror=null; this.src='${localUrl}'; this.classList.add('fallback-img'); this.onerror=function(){this.src='${fallbackUrl}'; this.onerror=null;};" />
+            <div class="nft-tag">#${lot.id}</div>
+          </div>
+          <div class="nft-body">
+            <div class="nft-name">${lot.col}</div>
+            <div style="font-size: 11px; color: var(--text3); text-transform: uppercase; font-weight: 600; margin-bottom: 8px;">Выставлен на продажу</div>
+            <div class="nft-foot">
+              <span class="nft-price" style="color:var(--ton);">${TON_ICON} ${lot.price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ")} TON</span>
+              <span style="font-size: 10px; color: var(--text3);">В процессе</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+const SPINNER_HTML = '<div class="v-spinner"></div>';
+const DOT_HTML     = '<div class="v-dot"></div>';
+const CHECK_HTML   = '<span class="v-check">✓</span>';
+const ERROR_HTML   = '<span class="v-error">✗</span>';
+
+function startVerificationFlow() {
+  const priceInput = document.getElementById('depositPriceInput').value;
+  const price = parseInt(priceInput);
+
+  const methodEl = document.querySelector('input[name="sellMethod"]:checked');
+  const isTon = methodEl && methodEl.value === 'ton';
+  if (isTon) {
+    if (isNaN(price) || price < 5) {
+      toast(t('toastMinPriceTon'));
+      return;
+    }
+  } else {
+    if (isNaN(price) || price < 400) {
+      toast(t('toastMinPriceStars'));
+      return;
+    }
+  }
+
+  const info = document.getElementById('depStep4Info');
+  const actions = document.getElementById('wizardActionsStep4');
+  const box = document.getElementById('verifyStatusBox');
+  const errorCard = document.getElementById('verifyErrorCard');
+  const headerDot = document.getElementById('verifyHeaderDot');
+  const title = document.getElementById('verifyTitle');
+
+  const s1 = document.getElementById('vStep1');
+  const s2 = document.getElementById('vStep2');
+  const s3 = document.getElementById('vStep3');
+
+  if (!info || !actions || !box) return;
+
+  // 1. Initial State Setup
+  info.style.display = 'none';
+  actions.style.display = 'none';
+  box.style.display = 'block';
+  errorCard.style.display = 'none';
+
+  headerDot.className = 'pulse-dot';
+  title.textContent = t('verifyStatusTitle');
+
+  // Reset steps
+  s1.className = 'verify-step active';
+  s1.querySelector('.v-icon').innerHTML = SPINNER_HTML;
+  s1.style.opacity = '1';
+  s1.style.color = 'var(--text)';
+
+  s2.className = 'verify-step';
+  s2.querySelector('.v-icon').innerHTML = DOT_HTML;
+  s2.style.opacity = '0.5';
+  s2.style.color = 'var(--text3)';
+
+  s3.className = 'verify-step';
+  s3.querySelector('.v-icon').innerHTML = DOT_HTML;
+  s3.style.opacity = '0.5';
+  s3.style.color = 'var(--text3)';
+
+  // 2. Start Sequential Steps
+  // Step 1 -> Step 2 (1.8s)
+  setTimeout(() => {
+    s1.className = 'verify-step done';
+    s1.querySelector('.v-icon').innerHTML = CHECK_HTML;
+    s1.style.opacity = '0.8';
+    s1.style.color = 'var(--text2)';
+
+    s2.className = 'verify-step active';
+    s2.querySelector('.v-icon').innerHTML = SPINNER_HTML;
+    s2.style.opacity = '1';
+    s2.style.color = 'var(--text)';
+
+    // Step 2 -> Step 3 (2.2s)
+    setTimeout(() => {
+      s2.className = 'verify-step done';
+      s2.querySelector('.v-icon').innerHTML = CHECK_HTML;
+      s2.style.opacity = '0.8';
+      s2.style.color = 'var(--text2)';
+
+      s3.className = 'verify-step active';
+      s3.querySelector('.v-icon').innerHTML = SPINNER_HTML;
+      s3.style.opacity = '1';
+      s3.style.color = 'var(--text)';
+
+      // Step 3 -> Real API Verification Check!
+      setTimeout(async () => {
+        const userId = tgUser ? tgUser.id : '12345';
+        try {
+          const response = await fetch(`/api/verify-gift?user_id=${userId}`);
+          const result = await response.json();
+
+          if (result.ok) {
+            s3.className = 'verify-step done';
+            s3.querySelector('.v-icon').innerHTML = CHECK_HTML;
+            s3.style.opacity = '0.8';
+            s3.style.color = 'var(--green)';
+
+            title.textContent = t('verificationSuccessTitle');
+            headerDot.style.background = 'var(--green)';
+            headerDot.style.boxShadow = '0 0 8px var(--green)';
+
+            toast(t('toastGiftVerified'));
+
+            setTimeout(() => {
+              closeSheet('depositSheet');
+              toast(t('toastGiftListed'));
+              resetDepositWizard();
+            }, 1800);
+
+          } else {
+            s3.className = 'verify-step done';
+            s3.querySelector('.v-icon').innerHTML = ERROR_HTML;
+            s3.style.opacity = '0.8';
+            s3.style.color = '#ff4444';
+
+            headerDot.classList.add('error');
+            title.textContent = t('verifyErrHeader');
+
+            const errorDesc = document.querySelector('#verifyErrorCard div div:nth-child(2)');
+            if (errorDesc && result.error) {
+              if (result.error.includes('not authorized')) {
+                errorDesc.innerHTML = t('verifyErrSystemNotConfigured');
+              } else {
+                errorDesc.innerHTML = t('verifyErrSub');
+              }
+            }
+            errorCard.style.display = 'block';
+          }
+        } catch (e) {
+          console.error(e);
+          s3.className = 'verify-step done';
+          s3.querySelector('.v-icon').innerHTML = ERROR_HTML;
+          s3.style.opacity = '0.8';
+          s3.style.color = '#ff4444';
+
+          headerDot.classList.add('error');
+          title.textContent = t('verifyErrNetwork');
+          errorCard.style.display = 'block';
+        }
+      }, 2500);
+
+    }, 2200);
+
+  }, 1800);
+}
+
+let wdTargetType = 'self';
+
+function openWithdrawSheet() {
+  _showWithdrawSheet();
+}
+
+function _showWithdrawSheet() {
+  document.getElementById('wdStep1').classList.add('active');
+  document.getElementById('wdStep2').classList.remove('active');
+  document.getElementById('wdAmountInput').value = '';
+  document.getElementById('wdOtherUsername').value = '';
+  // Sync balances
+  document.getElementById('wdBalTon').textContent = document.getElementById('balanceTon').textContent;
+  document.getElementById('wdBalStars').textContent = document.getElementById('balanceStars').textContent;
+  updateWdUI();
+  openSheet('withdrawSheet');
+}
+
+function updateWdUI() {
+  const isStars = document.querySelector('input[name="wdCurrency"]:checked').value === 'stars';
+  document.getElementById('wdStarsTargetBox').style.display = isStars ? 'block' : 'none';
+  if (!isStars) {
+    setWdTarget('self');
+  }
+}
+
+function setWdTarget(type) {
+  wdTargetType = type;
+  if (type === 'self') {
+    document.getElementById('wdBtnSelf').style.borderColor = 'var(--accent)';
+    document.getElementById('wdBtnSelf').style.background = 'var(--accent-dim)';
+    document.getElementById('wdBtnOther').style.borderColor = 'var(--border)';
+    document.getElementById('wdBtnOther').style.background = 'transparent';
+    document.getElementById('wdOtherInputBox').style.display = 'none';
+  } else {
+    document.getElementById('wdBtnSelf').style.borderColor = 'var(--border)';
+    document.getElementById('wdBtnSelf').style.background = 'transparent';
+    document.getElementById('wdBtnOther').style.borderColor = 'var(--accent)';
+    document.getElementById('wdBtnOther').style.background = 'var(--accent-dim)';
+    document.getElementById('wdOtherInputBox').style.display = 'block';
+  }
+}
+
+function setWdMax() {
+  const isStars = document.querySelector('input[name="wdCurrency"]:checked').value === 'stars';
+  const val = isStars ? document.getElementById('balanceStars').textContent.replace(/\s/g, '') : document.getElementById('balanceTon').textContent.replace(/\s/g, '');
+  document.getElementById('wdAmountInput').value = val;
+}
+
+function submitWithdraw() {
+  const isStars = document.querySelector('input[name="wdCurrency"]:checked').value === 'stars';
+  if (!isStars && !tonConnectUI.connected) {
+    toast('Сначала подключите кошелёк 🔷');
+    tonConnectUI.openModal();
+    return;
+  }
+
+  const amount = document.getElementById('wdAmountInput').value;
+  if (!amount || parseFloat(amount) <= 0) {
+    toast(t('toastInvalidAmount'));
+    return;
+  }
+
+  let b = parseFloat(isStars ? document.getElementById('balanceStars').textContent.replace(/\s/g, '') : document.getElementById('balanceTon').textContent.replace(/\s/g, ''));
+  if (parseFloat(amount) > b) {
+    toast(t('toastInsufficientFunds'));
+    return;
+  }
+
+  let target = 'Кошелек (TON)';
+  if (isStars) {
+    target = wdTargetType === 'self' ? 'Себе' : ('Другому: ' + document.getElementById('wdOtherUsername').value);
+  }
+  const currency = isStars ? 'Stars' : 'TON';
+
+  const userIdentifier = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user)
+      ? ('@' + window.Telegram.WebApp.initDataUnsafe.user.username) 
+      : 'UnknownUser';
+
+  fetch('/api/withdraw', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: userIdentifier,
+      currency: currency,
+      amount: amount,
+      target: target
+    })
+  }).catch(console.error);
+
+  // Transition to success step
+  document.getElementById('wdStep1').classList.remove('active');
+  document.getElementById('wdStep2').classList.add('active');
+
+  // Deduct from mocked balance
+  if (isStars) {
+    document.getElementById('balanceStars').textContent = Math.max(0, b - parseFloat(amount)).toLocaleString('ru');
+    document.getElementById('wdBalStars').textContent = document.getElementById('balanceStars').textContent;
+  } else {
+    document.getElementById('balanceTon').textContent = Math.max(0, b - parseFloat(amount)).toFixed(2);
+    document.getElementById('wdBalTon').textContent = document.getElementById('balanceTon').textContent;
+  }
+}
+
+const tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
+    manifestUrl: window.location.origin + '/tonconnect-manifest.json',
+    buttonRootId: 'ton-connect'
+});
+
+// Update UI on wallet status changes
+tonConnectUI.onStatusChange(wallet => {
+  const wBtn = document.getElementById('headerWalletBtn');
+  const addrChip = document.querySelector('.addr-chip');
+
+  if (wallet) {
+    let friendly = '';
+    try {
+      friendly = TON_CONNECT_UI.toUserFriendlyAddress(wallet.account.address);
+    } catch (e) {
+      const raw = wallet.account.address;
+      friendly = raw.substring(0, 6) + '...' + raw.substring(raw.length - 4);
+    }
+
+    const short = friendly.substring(0, 4) + '...' + friendly.substring(friendly.length - 4);
+
+    // Update Header Wallet Button
+    if (wBtn) {
+      wBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--green); filter: drop-shadow(0 0 2px rgba(61,220,132,0.4));"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        ${short}
+      `;
+      wBtn.style.borderColor = 'rgba(61,220,132,0.4)';
+      wBtn.style.color = 'var(--green)';
+      wBtn.style.background = 'rgba(61,220,132,0.1)';
+    }
+
+    // Update Profile Address Chip
+    if (addrChip) {
+      addrChip.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        ${short} (Копировать)
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      `;
+      addrChip.style.borderColor = 'rgba(46,134,255,0.4)';
+      addrChip.style.color = 'var(--accent)';
+      addrChip.onclick = () => {
+        navigator.clipboard.writeText(friendly);
+        toast('Адрес скопирован ✓');
+      };
+    }
+
+    // Fetch real balance from block explorer
+    fetchWalletBalance(friendly);
+
+  } else {
+    // Disconnected state
+    if (wBtn) {
+      wBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 14a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" fill="currentColor"/><path d="M22 10V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v3"/></svg>
+        ${t('wallet')}
+      `;
+      wBtn.style.borderColor = 'rgba(0,152,234,0.3)';
+      wBtn.style.color = 'var(--ton)';
+      wBtn.style.background = 'var(--ton-dim)';
+    }
+
+    if (addrChip) {
+      addrChip.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        ${t('wallet')}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      `;
+      addrChip.style.borderColor = 'var(--border)';
+      addrChip.style.color = 'var(--text3)';
+      addrChip.onclick = () => {
+        tonConnectUI.openModal();
+      };
+    }
+
+    // Reset TON balance stat
+    document.getElementById('balanceTon').textContent = '0.00';
+  }
+});
+
+const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+const headerAv = document.getElementById('userAvatar');
+const profAvContainer = document.getElementById('profileAvatarContainer');
+const profAvInitials = document.getElementById('profileAvatarInitials');
+const profName = document.getElementById('profileName');
+const profUname = document.getElementById('profileUname');
+
+// Default mock values if not in Telegram (for preview/testing)
+const defaultPhotoUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80"; // A premium professional placeholder avatar
+const defaultFirstName = "Lostban";
+const defaultUsername = "metobank";
+
+if (tgUser) {
+  const name = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || 'Пользователь';
+  const username = tgUser.username ? '@' + tgUser.username : '';
+  const firstLetter = tgUser.first_name ? tgUser.first_name.charAt(0).toUpperCase() : '👤';
+
+  if (profName) profName.innerHTML = `${name} <span class="check">✓</span>`;
+  if (profUname) profUname.textContent = username;
+  if (profAvInitials) profAvInitials.textContent = firstLetter;
+
+  if (tgUser.photo_url) {
+    if (headerAv) headerAv.src = tgUser.photo_url;
+    if (profAvContainer) {
+      profAvContainer.innerHTML = `<img src="${tgUser.photo_url}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;" /><div class="av-badge"><svg viewBox="0 0 24 24" fill="currentColor" style="width:10px; height:10px; color:#000;"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg></div>`;
+    }
+  } else {
+    // Generates a nice background color based on user ID or name
+    const colors = ['#e056fd', '#30336b', '#130cb7', '#10ac84', '#ff9f43', '#ee5253'];
+    const idx = (tgUser.id || 0) % colors.length;
+    if (profAvContainer) profAvContainer.style.background = colors[idx];
+  }
+} else {
+  // We are running outside Telegram (in a regular browser) - show realistic mockup data
+  if (headerAv) headerAv.src = defaultPhotoUrl;
+  if (profAvContainer) {
+    profAvContainer.innerHTML = `<img src="${defaultPhotoUrl}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;" /><div class="av-badge"><svg viewBox="0 0 24 24" fill="currentColor" style="width:10px; height:10px; color:#000;"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg></div>`;
+  }
+  if (profName) profName.innerHTML = `${defaultFirstName} <span class="check">✓</span>`;
+  if (profUname) profUname.textContent = '@' + defaultUsername;
+}
+
+// Начальный рендер выполняется через initApp() выше
+
+let fragFilter = 'sale';
+let fragDebounce = null;
+
+async function loadFragmentCollections(query = '') {
+  const grid = document.getElementById('fragGrid');
+  const empty = document.getElementById('fragEmpty');
+  const error = document.getElementById('fragError');
+  const badge = document.getElementById('fragTotalBadge');
+
+  // Show skeletons
+  grid.style.display = 'grid';
+  empty.style.display = 'none';
+  error.style.display = 'none';
+  grid.innerHTML = '<div class="frag-skel"></div>'.repeat(6);
+  badge.textContent = 'Загружаю...';
+
+  try {
+    // Determine API base - works both locally (bot running) and via tunnel
+    const base = window.location.origin;
+    const params = new URLSearchParams({ filter: fragFilter });
+    if (query) params.set('query', query);
+
+    const res = await fetch(`${base}/api/fragment?${params}`, { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+
+    if (!data.ok) throw new Error(data.error || 'API error');
+
+    const { collections, total } = data;
+    badge.textContent = `${total.toLocaleString('ru')} подарков на Fragment`;
+
+    if (collections.length === 0) {
+      grid.style.display = 'none';
+      empty.style.display = 'block';
+      return;
+    }
+
+    grid.innerHTML = collections.map(c => `
+      <a class="frag-card" href="${c.fragmentUrl}" target="_blank" rel="noopener" title="${c.name}">
+        <div class="frag-card-img">
+          <img src="/gifts_media/${c.slug}.webp" alt="${c.name}" loading="lazy"
+               onerror="this.onerror=null; this.src='/gifts_media/${c.slug}.webp'; this.onerror=function(){this.style.display='none';this.parentNode.innerHTML+='<div style=\\'font-size:28px\\'>🎁</div>'};" />
+        </div>
+        <div class="frag-card-body">
+          <div class="frag-card-name">${c.name}</div>
+          <div class="frag-card-count">${c.count.toLocaleString('ru')} шт.</div>
+          <div class="frag-card-badge">TON</div>
+        </div>
+      </a>
+    `).join('');
+
+  } catch (e) {
+    console.error('[Fragment Live]', e);
+    grid.style.display = 'none';
+    error.style.display = 'block';
+    badge.textContent = 'Нет подключения';
+  }
+}
+
+function setFragFilter(f) {
+  fragFilter = f;
+  document.getElementById('fragBtnSale').classList.toggle('active', f === 'sale');
+  document.getElementById('fragBtnAll').classList.toggle('active', f === '');
+  loadFragmentCollections(document.getElementById('fragSearchInput').value.trim());
+}
+
+// Wire up search input with debounce
+document.getElementById('fragSearchInput').addEventListener('input', function() {
+  clearTimeout(fragDebounce);
+  fragDebounce = setTimeout(() => loadFragmentCollections(this.value.trim()), 500);
+});
+
+// Auto-load on page start
+loadFragmentCollections();
+
+(function() {
+  const fill   = document.getElementById('plFill');
+  const pctEl  = document.getElementById('plPct');
+  const loader = document.getElementById('preloader');
+  if (!fill || !loader) return;
+
+  let pct = 0;
+  // Easing: cubic-ease-out feel
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+  const start = performance.now();
+  const duration = 2200; // ms total
+
+  function frame(now) {
+    const elapsed = now - start;
+    const t = Math.min(elapsed / duration, 1);
+    pct = Math.round(easeOut(t) * 100);
+
+    fill.style.width = pct + '%';
+    pctEl.textContent = pct + '%';
+
+    if (t < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      // Reached 100% — hide after short pause
+      setTimeout(() => {
+        loader.classList.add('hidden');
+        // Remove from DOM after transition
+        setTimeout(() => loader.remove(), 600);
+      }, 300);
+    }
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

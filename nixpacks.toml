@@ -1,0 +1,15 @@
+# nixpacks.toml
+[phases.setup]
+nixPkgs = ["nodejs", "python3"]
+
+[phases.install]
+cmds = [
+  "npm install",
+  "python3 -m venv .venv",
+  ".venv/bin/pip install -r requirements.txt"
+]
+
+[start]
+cmd = "PATH=\"/app/.venv/bin:$PATH\" node bot.js"
+
+
